@@ -25,13 +25,29 @@ describe('map styles', () => {
 });
 
 describe('map styles need no API key', () => {
-  it('Light and Dark use Esri canvas tiles with a labels layer (CARTO now serves "API key required" tiles)', () => {
-    for (const s of MAP_STYLES) expect(s.url).not.toContain('cartocdn');
-    for (const id of ['light', 'dark']) {
-      const s = MAP_STYLES.find((x) => x.id === id);
-      expect(s.url).toContain('arcgisonline.com');
-      expect(s.labels).toContain('Reference');
-      expect(s.maxNativeZoom).toBe(16);
+  it('never CARTO (it now serves "API key required" tiles)', () => {
+    for (const s of MAP_STYLES) expect(s.url + (s.vector || '')).not.toContain('cartocdn');
+  });
+});
+
+describe('sharp maps on high-density phone screens', () => {
+  it('Dark, Classic, Streets and Light are drawn from OpenFreeMap vector styles (crisp text at any zoom)', () => {
+    const v = Object.fromEntries(MAP_STYLES.filter((s) => s.vector).map((s) => [s.id, s.vector]));
+    expect(v).toEqual({
+      dark: 'https://tiles.openfreemap.org/styles/dark',
+      auto: 'https://tiles.openfreemap.org/styles/liberty',
+      streets: 'https://tiles.openfreemap.org/styles/bright',
+      light: 'https://tiles.openfreemap.org/styles/positron',
+    });
+  });
+  it('each vector style keeps its old image tiles as a fallback, with OpenFreeMap credited', () => {
+    for (const s of MAP_STYLES.filter((x) => x.vector)) {
+      expect(s.url).toMatch(/^https:\/\//);
+      expect(s.vectorAttribution).toContain('OpenFreeMap');
+      expect(s.vectorAttribution).toContain('OpenStreetMap');
     }
+  });
+  it('satellite imagery asks for high-density tiles', () => {
+    expect(MAP_STYLES.find((s) => s.id === 'satellite').detectRetina).toBe(true);
   });
 });

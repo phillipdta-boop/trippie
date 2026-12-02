@@ -1,7 +1,7 @@
 // Voice sheet: listen, show what was heard, then act on it (and let the microphone go straight away).
 import { go } from './core.js';
 import { esc, h, openOverlay, toast } from './ui.js';
-import { listTrips } from './store.js';
+import { listTrips, rememberTrip } from './store.js';
 import { parseQueryFor, startListening, isVoiceSupported } from './voice.js';
 import { KINDS, kindById } from './modes.js';
 import { linePill } from './format.js';
@@ -26,6 +26,9 @@ async function act(text, close, kind) {
     toast(`Finding ${q.from} to ${q.to}…`);
     const [a, b] = await Promise.all([resolveStop(q.from, q.tripKind), resolveStop(q.to, q.tripKind)]);
     if (!a || !b) { toast(`Couldn’t find ${!a ? q.from : q.to}`); return; }
+    // keep it on the Trips list (once) so it's there next time
+    const saved = rememberTrip({ from: a, to: b, kind: q.tripKind || kind || 'rail' });
+    if (saved.added) toast(`Added ${saved.name} to your trips`);
     go(`#/trip/${encodeURIComponent(a.id)}/${encodeURIComponent(b.id)}${q.tripKind ? '/' + q.tripKind : ''}`);
   } else {
     const name = q.kind === 'departures' ? q.stop : q.text;

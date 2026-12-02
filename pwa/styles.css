@@ -264,3 +264,4 @@ body.typing .tabs { visibility: hidden; }
 .gap.warn { color: var(--amber); }
 .gap.late { color: var(--late); }
 .drow-tight { font-size: 12px; color: var(--amber); margin-top: 2px; white-space: nowrap; }
+.leaflet-container .leaflet-control-attribution { font-size: 10px; line-height: 1.4; max-width: 75%; }

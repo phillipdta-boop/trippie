@@ -31,3 +31,11 @@ export function moveTrip(id, delta) {
   trips.splice(j, 0, t);
   write(trips);
 }
+
+const shortStop = (s) => String(s?.name || '').replace(/ (Station|Light Rail)$/i, '').replace(/, [^,]+$/, '');
+/** Save a from → to trip unless the list already has one between those stops. Returns the trip, with added: true if new. */
+export function rememberTrip({ from, to, kind }) {
+  const have = listTrips().find((t) => t.from?.id === from.id && t.to?.id === to.id);
+  if (have) return { ...have, added: false };
+  return { ...saveTrip({ kind, name: `${shortStop(from)} → ${shortStop(to)}`, from, to }), added: true };
+}

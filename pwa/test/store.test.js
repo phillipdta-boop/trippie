@@ -40,3 +40,19 @@ describe('store', () => {
     expect(listTrips()).toEqual([]);
   });
 });
+
+describe('rememberTrip (a trip found by voice joins the Trips list)', async () => {
+  const { rememberTrip, listTrips } = await import('../js/store.js');
+  const A = { id: '213510', name: 'Strathfield Station', modes: ['train'] };
+  const B = { id: '206710', name: 'Chatswood Station', modes: ['train', 'metro'] };
+  it('saves it once, named from the two stops, with its kind', () => {
+    localStorage.clear();
+    const t = rememberTrip({ from: A, to: B, kind: 'rail' });
+    expect(t.added).toBe(true);
+    expect(listTrips()).toEqual([expect.objectContaining({ id: t.id, name: 'Strathfield → Chatswood', kind: 'rail', from: A, to: B })]);
+    const again = rememberTrip({ from: A, to: B, kind: 'rail' });
+    expect(again.added).toBe(false);
+    expect(again.id).toBe(t.id);
+    expect(listTrips()).toHaveLength(1);
+  });
+});
