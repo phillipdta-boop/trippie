@@ -191,7 +191,6 @@ registerScreen('journey', {
       const bannerOpen = !!el.querySelector('.banner-body:not([hidden])');
       el.innerHTML = `${back('Journeys', `#/trip/${encodeURIComponent(from)}/${encodeURIComponent(to)}`)}
         <h1 class="title">${esc(shortStation(j.depart.name))} to ${esc(shortStation(j.arrive.name))}</h1>
-        <div class="jsum" id="sum"></div>
         <div style="margin-top:12px">${banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, [j])))}</div>
         ${j.changed ? `<div class="alt-note"><span>Showing other services</span><button class="linkish" id="reset">Back to planned</button></div>` : ''}
         <div id="legs"></div>
@@ -199,10 +198,6 @@ registerScreen('journey', {
         <button class="btn block" id="log" style="margin-top:18px">Log this trip${f != null ? ` · ${money(f)}` : ''}</button>`;
       wireBanners(el);
       if (bannerOpen) el.querySelector('[data-banner]')?.click();
-      // the same row as in the list of journeys, as a summary (not a link)
-      const sum = departureRow(j);
-      sum.removeAttribute('href');
-      el.querySelector('#sum').append(sum);
       const legs = el.querySelector('#legs');
       let rideNo = 0;
       j.legs.forEach((leg, i) => {
