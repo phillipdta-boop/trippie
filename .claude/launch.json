@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "trippie-pwa", "runtimeExecutable": "node", "runtimeArgs": ["tools/serve.js", "pwa", "5173"], "port": 5173 },
+    { "name": "trippie-mockups", "runtimeExecutable": "node", "runtimeArgs": ["tools/serve.js", "C:/Users/Phillip/AppData/Local/Temp/claude/ac276b40a5d27e37/8b169bb0-7a2d-46fe-8497-a059c9948c7d/scratchpad", "5174"], "port": 5174 }
+  ]
+}

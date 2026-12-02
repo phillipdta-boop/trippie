@@ -1,0 +1,25 @@
+{
+  "name": "trippie",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "vitest run pwa/test",
+    "test:all": "vitest run pwa/test && npm --prefix worker test",
+    "build": "node tools/build-pwa.js",
+    "icons": "node tools/make-icons.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "jsdom": "^31.0.1",
+    "leaflet": "^1.9.4",
+    "vitest": "^3.2.7"
+  }
+}
