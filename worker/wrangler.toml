@@ -1,0 +1,8 @@
+name = "trippie-relay"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Not a secret: stops casual use of the free quota. The TfNSW key is the secret TFNSW_KEY.
+APP_TOKEN = "WQF4lNwV10Dk37x6DqNzphRV"
