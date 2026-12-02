@@ -105,6 +105,17 @@ function when(url) {
   return sydneyDateTime(d);
 }
 
+// TfNSW product classes per app mode; a trip of one kind excludes every other class.
+const MODE_CLASSES = { train: [1], metro: [2], lightrail: [4], bus: [5, 11], coach: [7], ferry: [9] };
+const ALL_CLASSES = [1, 2, 4, 5, 7, 9, 11];
+function exclusions(url) {
+  const modes = (url.searchParams.get('modes') || '').split(',').map((m) => m.trim()).filter((m) => MODE_CLASSES[m]);
+  if (!modes.length) return {};
+  const keep = new Set(modes.flatMap((m) => MODE_CLASSES[m]));
+  if (keep.has(1) || keep.has(5)) keep.add(7); // coaches run as trackwork replacements; keep them with trains and buses
+  return { excludedMeans: 'checkbox', ...Object.fromEntries(ALL_CLASSES.filter((c) => !keep.has(c)).map((c) => ['exclMOT_' + c, '1'])) };
+}
+
 export async function trips(url, env) {
   const from = url.searchParams.get('from');
   const to = url.searchParams.get('to');
@@ -112,7 +123,7 @@ export async function trips(url, env) {
   const raw = await tfnsw(env, '/v1/tp/trip', {
     depArrMacro: 'dep', ...when(url),
     type_origin: 'any', name_origin: from, type_destination: 'any', name_destination: to,
-    calcNumberOfTrips: '6', TfNSWTR: 'true',
+    calcNumberOfTrips: '6', TfNSWTR: 'true', ...exclusions(url),
   }, { ttl: LIVE_TTL });
   return { journeys: (raw.journeys || []).filter((j) => j.legs?.length).slice(0, 6).map(normaliseJourney) };
 }

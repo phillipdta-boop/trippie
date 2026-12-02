@@ -1,6 +1,7 @@
 // Home: one card per saved trip with the next departures, disruption banner and Log trip.
 import { api, registerScreen, startPolling, journeyCache, go } from '../core.js';
 import { esc, h, debounce } from '../ui.js';
+import { modeLabel, tripModes } from '../modes.js';
 import { listTrips } from '../store.js';
 import { clock, nextJourney, money, departAt } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
@@ -29,7 +30,7 @@ registerScreen('home', {
       const r = await api.get('/api/stops', { q: text });
       if (q.value.trim() !== text) return;
       res.replaceChildren(...(r.data?.stops || []).map((s) => {
-        const li = h(`<li><button><span>${esc(s.name)}</span><span class="muted">${esc(s.modes.filter((m) => m !== 'other').join(', '))}</span></button></li>`);
+        const li = h(`<li><button><span>${esc(s.name)}</span><span class="muted">${esc(modeLabel(s.modes))}</span></button></li>`);
         li.querySelector('button').onclick = () => go('#/departures/' + encodeURIComponent(s.id));
         return li;
       }));
@@ -88,7 +89,7 @@ registerScreen('home', {
     };
 
     const load = async (t, alive) => {
-      const r = await api.get('/api/trips', { from: t.from.id, to: t.to.id });
+      const r = await api.get('/api/trips', { from: t.from.id, to: t.to.id, modes: tripModes(t) });
       if (!alive()) return;
       Object.assign(state.get(t.id), { journeys: r.data?.journeys || [], stale: r.stale, error: r.error });
       draw(t.id);

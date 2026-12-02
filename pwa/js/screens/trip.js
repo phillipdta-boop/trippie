@@ -4,12 +4,13 @@ import { esc, h } from '../ui.js';
 import { listTrips } from '../store.js';
 import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
+import { modeNoun, tripModes } from '../modes.js';
 import { pill, journeyRow, banner, wireBanners, openLogTrip, fareFor } from '../components.js';
 
 let stop = () => {};
 const back = (label = 'Back', href = '#/') => `<a class="back" href="${href}">‹ ${esc(label)}</a>`;
 const savedTripFor = (fromId, toId) => listTrips().find((t) => t.from.id === fromId && t.to.id === toId) || null;
-const TRACKABLE = new Set(['train', 'metro', 'bus']);
+const TRACKABLE = new Set(['train', 'metro', 'bus', 'lightrail']);
 
 registerScreen('trip', {
   tab: 'home',
@@ -18,7 +19,7 @@ registerScreen('trip', {
     el.append(h(`<div>${back('Trips')}<h1 class="title" id="ttl">${esc(saved?.name || 'Journeys')}</h1><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
     let alerts = [];
     const load = async (alive) => {
-      const [r, a] = await Promise.all([api.get('/api/trips', { from, to }), alerts.length ? null : api.get('/api/alerts')]);
+      const [r, a] = await Promise.all([api.get('/api/trips', { from, to, modes: tripModes(saved) }), alerts.length ? null : api.get('/api/alerts')]);
       if (!alive()) return;
       if (a) alerts = a.data?.alerts || [];
       const js = r.data?.journeys || [];
@@ -79,7 +80,7 @@ registerScreen('journey', {
             const late = s.estimated && s.planned && Date.parse(s.estimated) - Date.parse(s.planned) >= 120000;
             return `<li class="${end ? 'end' : ''}"><span>${esc(s.name)}${p ? ` · ${word} ${esc(p)}` : ''}</span><span class="num ${late ? 'late' : ''}">${clock(t)}</span></li>`;
           }).join('')}</ul></div>
-          ${TRACKABLE.has(leg.mode) && leg.realtimeTripId && !leg.cancelled ? `<button class="btn primary block" data-track="${i}" style="margin-top:8px">Track this ${leg.mode === 'bus' ? 'bus' : leg.mode === 'metro' ? 'Metro' : 'train'}</button>` : ''}
+          ${TRACKABLE.has(leg.mode) && leg.realtimeTripId && !leg.cancelled ? `<button class="btn primary block" data-track="${i}" style="margin-top:8px">Track this ${modeNoun(leg.mode)}</button>` : ''}
         </section>`);
         legs.append(sec);
       });
@@ -88,7 +89,7 @@ registerScreen('journey', {
     };
     draw();
     stop = startPolling(async (alive) => {
-      const [r, a] = await Promise.all([api.get('/api/trips', { from, to, at: journey.depart.planned }), api.get('/api/alerts')]);
+      const [r, a] = await Promise.all([api.get('/api/trips', { from, to, at: journey.depart.planned, modes: tripModes(trip) }), api.get('/api/alerts')]);
       if (!alive()) return;
       alerts = a.data?.alerts || alerts;
       const fresh = (r.data?.journeys || []).find((x) => x.id === journey.id);

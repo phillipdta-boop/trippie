@@ -39,6 +39,11 @@ describe('alerts handler', () => {
     expect(out.alerts.map((a) => a.id)).toEqual(['a1', 'a4', 'a5', 'a2']);
     expect(spy.mock.calls[0][0]).toContain('filterPublicationStatus=current');
   });
+  it('light rail alerts are kept now that light rail trips exist', async () => {
+    const lr = { ...fx.infos.current[0], id: 'lr', affected: { lines: [{ number: 'L2', product: { class: 4 } }] } };
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ infos: { current: [lr] } })));
+    expect((await alerts(new URL('https://x/api/alerts'), env)).alerts.map((a) => a.id)).toEqual(['lr']);
+  });
   it('empty upstream → []', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
     expect(await alerts(new URL('https://x/api/alerts'), env)).toEqual({ alerts: [] });

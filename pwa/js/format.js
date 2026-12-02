@@ -3,7 +3,7 @@ const LINE_COLORS = {
   T1: '#F99D1C', T2: '#0098CD', T3: '#F37021', T4: '#005AA3', T5: '#C4258F',
   T6: '#7C3E21', T7: '#6F818E', T8: '#00954C', T9: '#D11F2F', M1: '#168388',
 };
-const MODE_COLORS = { train: '#F6891F', metro: '#168388', bus: '#00B5EF', walk: '#6F818E', other: '#6F818E' };
+const MODE_COLORS = { train: '#F6891F', metro: '#168388', bus: '#00B5EF', lightrail: '#E4022D', walk: '#6F818E', other: '#6F818E' };
 
 /** { value, unit } for the big countdown numeral. */
 export function countdown(iso, now = Date.now()) {

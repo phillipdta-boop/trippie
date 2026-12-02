@@ -96,6 +96,22 @@ describe('handlers', () => {
     expect(u).toContain('name_origin=2000337');
     expect(out.journeys).toHaveLength(3);
   });
+  it('?modes= keeps the planner to those modes (everything else excluded)', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(fx('trip.json'))));
+    await trips(new URL('https://x/api/trips?from=1&to=2&modes=lightrail'), env);
+    const u = new URL(spy.mock.calls[0][0]).searchParams;
+    expect(u.get('excludedMeans')).toBe('checkbox');
+    expect(['1', '2', '5', '7', '9', '11'].every((c) => u.get('exclMOT_' + c) === '1')).toBe(true);
+    expect(u.get('exclMOT_4')).toBeNull();
+  });
+  it('rail kind allows train and Metro only; no ?modes= excludes nothing', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(fx('trip.json'))));
+    await trips(new URL('https://x/api/trips?from=1&to=2&modes=train,metro'), env);
+    await trips(new URL('https://x/api/trips?from=1&to=2'), env);
+    const a = new URL(spy.mock.calls[0][0]).searchParams, b = new URL(spy.mock.calls[1][0]).searchParams;
+    expect([a.get('exclMOT_1'), a.get('exclMOT_2'), a.get('exclMOT_4'), a.get('exclMOT_5')]).toEqual([null, null, '1', '1']);
+    expect(b.get('excludedMeans')).toBeNull();
+  });
   it('at param overrides now', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(fx('trip.json'))));
     await trips(new URL('https://x/api/trips?from=1&to=2&at=2026-12-24T22:15:00Z'), env);

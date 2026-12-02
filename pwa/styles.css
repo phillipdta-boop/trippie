@@ -168,3 +168,15 @@ h3.section { font-size: 15px; color: var(--muted); font-weight: 600; margin: 18p
 #toast { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 84px); transform: translateX(-50%); z-index: 2000;
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 15px; max-width: 90%; }
 .more-link { display: block; color: var(--muted); font-size: 14px; padding: 8px 4px 0; }
+
+/* add trip: what are you catching? */
+.kind-pick { display: grid; gap: 12px; margin-top: 18px; }
+.kind-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 16px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); font-size: 18px; font-weight: 650; text-align: left; cursor: pointer; }
+.kind-card:active { background: var(--surface-2); }
+.kind-card:focus-visible, .seg button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.kind-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--kc); color: #fff; flex: none; }
+.seg { display: flex; gap: 4px; padding: 4px; margin: 10px 0 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 4px; border: 0; border-radius: 10px;
+  background: none; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.seg button[aria-checked="true"] { background: var(--kc); color: #fff; }

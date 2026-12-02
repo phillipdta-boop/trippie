@@ -98,3 +98,19 @@ describe('vehicle', () => {
     expect(out.stopTimes).toEqual([]);
   });
 });
+
+describe('light rail', () => {
+  it('vehicles(lightrail) reads every light rail line feed and merges them', async () => {
+    const spy = mockFeeds();
+    const out = await vehicles(new URL('https://x/api/vehicles?mode=lightrail'), env);
+    const paths = spy.mock.calls.map((c) => String(c[0]));
+    expect(paths.filter((p) => p.includes('/lightrail/')).length).toBeGreaterThan(1);
+    expect(out.vehicles.length).toBeGreaterThan(0);
+  });
+  it('one light rail line feed failing still returns the others', async () => {
+    let n = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => (n++ === 0 ? new Response('x', { status: 404 }) : new Response(bytes(posFeed))));
+    const out = await vehicles(new URL('https://x/api/vehicles?mode=lightrail'), env);
+    expect(out.vehicles.length).toBeGreaterThan(0);
+  });
+});

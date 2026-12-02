@@ -6,6 +6,7 @@ import { snapToLine } from '../geo.js';
 import { createMap, vehicleIcon, meIcon } from '../map.js';
 import { pill } from '../components.js';
 import { arrivalEstimate, sameStop } from '../eta.js';
+import { modeNoun } from '../modes.js';
 
 const SNAP_ME_M = 150;      // pin your dot to the line when you're this close (GPS drifts in tunnels)
 const SNAP_VEHICLE_M = 300;
@@ -20,7 +21,7 @@ registerScreen('track', {
     if (!leg) { go('#/'); return; }
     const L = window.L;
     const color = linePill(leg.line, leg.mode).color;
-    const noun = leg.mode === 'bus' ? 'bus' : leg.mode === 'metro' ? 'Metro' : 'train';
+    const noun = modeNoun(leg.mode);
     el.innerHTML = `
       <div class="map" id="tmap"></div>
       <div class="map-top" style="top:calc(var(--safe-top) + 10px);justify-content:flex-start;gap:8px">

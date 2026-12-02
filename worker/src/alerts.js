@@ -1,7 +1,7 @@
 import { tfnsw } from './tfnsw.js';
 import { modeOf } from './stops.js';
 
-const KEEP = new Set(['train', 'metro', 'bus']);
+const KEEP = new Set(['train', 'metro', 'bus', 'lightrail']);
 const RANK = { high: 0, normal: 1, low: 2 };
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 
@@ -42,7 +42,7 @@ export function normaliseAlert(a) {
 export async function alerts(url, env) {
   const raw = await tfnsw(env, '/v1/tp/add_info', { filterPublicationStatus: 'current' }, { ttl: 60 });
   const list = (raw.infos?.current || []).map(normaliseAlert)
-    // keep stop-only alerts (lifts, stations); drop alerts that only affect light rail/ferries
+    // keep stop-only alerts (lifts, stations); drop alerts that only affect ferries and other modes
     .filter((a) => a.modes.length === 0 || a.modes.some((m) => KEEP.has(m)));
   return { alerts: list.sort((a, b) => RANK[a.severity] - RANK[b.severity]) };
 }

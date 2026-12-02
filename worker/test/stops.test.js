@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { normaliseStops, stops, stopsNear } from '../src/stops.js';
+import { normaliseStops, stops, stopsNear, modeOf } from '../src/stops.js';
 
 const fx = (n) => JSON.parse(readFileSync(new URL('./fixtures/' + n, import.meta.url)));
 const env = { TFNSW_KEY: 'k' };
@@ -10,10 +10,10 @@ describe('normaliseStops', () => {
   it('keeps only type stop, best first', () => {
     const out = normaliseStops(fx('stop_finder.json'));
     expect(out.map((s) => s.id)).toEqual(['10101100', '200070']);
-    expect(out[0]).toEqual({ id: '10101100', name: 'Central Station', modes: ['train', 'metro', 'other', 'bus'], lat: -33.884, lon: 151.2062 });
+    expect(out[0]).toEqual({ id: '10101100', name: 'Central Station', modes: ['train', 'metro', 'lightrail', 'bus'], lat: -33.884, lon: 151.2062 });
   });
-  it('modes mapped 1→train 2→metro 5→bus, deduplicated', () => {
-    expect(normaliseStops(fx('stop_finder.json'))[0].modes).toEqual(['train', 'metro', 'other', 'bus']);
+  it('modes mapped 1→train 2→metro 4→lightrail 5→bus, deduplicated', () => {
+    expect(normaliseStops(fx('stop_finder.json'))[0].modes).toEqual(['train', 'metro', 'lightrail', 'bus']);
   });
   it('max 10 results', () => {
     const many = { locations: Array.from({ length: 15 }, (_, i) => ({ id: 's' + i, name: 'S' + i, type: 'stop', coord: [-33, 151], modes: [1] })) };
@@ -59,5 +59,23 @@ describe('handlers', () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(fx('coord.json'))));
     await stopsNear(new URL('https://x/api/stops/near?lat=-33.87&lon=151.09'), env);
     expect(decodeURIComponent(spy.mock.calls[0][0])).toContain('coord=151.09:-33.87:EPSG:4326');
+  });
+});
+
+describe('modes filter (add trip by kind)', () => {
+  const loc = (id, classes) => ({ id, name: id, type: 'stop', coord: [-33, 151], modes: classes });
+  it('product class 4 is light rail', () => {
+    expect(modeOf(4)).toBe('lightrail');
+  });
+  it('filters by modes before the 10-result cut', () => {
+    const raw = { locations: [...Array.from({ length: 12 }, (_, i) => loc('t' + i, [1])), loc('lr1', [4]), loc('b1', [5])] };
+    expect(normaliseStops(raw, { modes: ['lightrail'] }).map((s) => s.id)).toEqual(['lr1']);
+    expect(normaliseStops(raw, { modes: ['train', 'metro'] })).toHaveLength(10);
+  });
+  it('stops and near pass ?modes= through', async () => {
+    const raw = { locations: [loc('t', [1]), loc('b', [5])] };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify(raw)));
+    expect((await stops(new URL('https://x/api/stops?q=a&modes=bus'), env)).stops.map((s) => s.id)).toEqual(['b']);
+    expect((await stopsNear(new URL('https://x/api/stops/near?lat=-33&lon=151&modes=train,metro'), env)).stops.map((s) => s.id)).toEqual(['t']);
   });
 });
