@@ -5,6 +5,7 @@ import { modeLabel, tripModes } from '../modes.js';
 import { listTrips } from '../store.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { tripRow } from '../components.js';
+import { cachedJourneys, storeJourneys, tripKey } from '../tripcache.js';
 
 let stops = [];
 
@@ -46,7 +47,9 @@ registerScreen('home', {
       return;
     }
 
-    const state = new Map(trips.map((t) => [t.id, { trip: t, journeys: null, stale: false, error: null }]));
+    // last time's departures show straight away; live times replace them in the background
+    const keyOf = (t) => tripKey(t.from.id, t.to.id, tripModes(t));
+    const state = new Map(trips.map((t) => [t.id, { trip: t, journeys: cachedJourneys(keyOf(t)), stale: false, error: null }]));
     let alerts = [];
     cards.classList.add('trows');
     for (const t of trips) cards.append(h(`<a class="trow" data-trip="${esc(t.id)}"></a>`));
@@ -63,7 +66,10 @@ registerScreen('home', {
     const load = async (t, alive) => {
       const r = await api.get('/api/trips', { from: t.from.id, to: t.to.id, modes: tripModes(t) });
       if (!alive()) return;
-      Object.assign(state.get(t.id), { journeys: r.data?.journeys || [], stale: r.stale, error: r.error });
+      const live = r.data?.journeys;
+      if (!live && state.get(t.id).journeys) { state.get(t.id).stale = true; draw(t.id); return; } // keep last time's
+      Object.assign(state.get(t.id), { journeys: live || [], stale: r.stale, error: r.error });
+      if (live && !r.stale) storeJourneys(keyOf(t), live);
       draw(t.id);
     };
     trips.forEach((t) => draw(t.id));

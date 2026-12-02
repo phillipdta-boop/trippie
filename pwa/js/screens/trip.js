@@ -7,6 +7,7 @@ import { alertsForTrip, tripContext } from '../alerts.js';
 import { modeNoun, tripModes, kindById } from '../modes.js';
 import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor, legCard, backLink } from '../components.js';
 import { mergeJourneys, nextPageAt } from '../journeys.js';
+import { cachedJourneys, storeJourneys, tripKey } from '../tripcache.js';
 import { servicesFor, mergeServices, withChoices, stepPick, tightenAll } from '../connections.js';
 
 let stop = () => {};
@@ -42,6 +43,17 @@ registerScreen('trip', {
       listEl.replaceChildren(...list.map((j) => departureRow(j)), footer);
     };
     const remember = (js) => js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
+    const subLine = (js, note) => `${esc(js[0].depart.name)} → ${esc(js[0].arrive.name)}${note ? ` <span class="${note.cls}">· ${note.text}</span>` : ''}`;
+
+    // Last time's journeys show straight away; live times replace them in the background.
+    const key = tripKey(from, to, modes);
+    const cached = cachedJourneys(key);
+    if (cached) {
+      remember(cached);
+      list = cached;
+      el.querySelector('#sub').innerHTML = subLine(cached, { cls: 'muted', text: 'Updating live times…' });
+      draw();
+    }
 
     // The planner keeps a minimum change time, so it skips quick cross-platform changes. For each change
     // station, look up the onward services and add the journey that makes the earliest one (marked).
@@ -92,11 +104,17 @@ registerScreen('trip', {
       if (a) alerts = a.data?.alerts || [];
       const js = r.data?.journeys || [];
       if (!js.length && !list.length) { listEl.innerHTML = `<p class="muted">${r.error ? `Can’t load live times (${esc(r.error)}).` : 'No services found right now.'}</p>`; return; }
-      if (js.length) el.querySelector('#sub').innerHTML = `${esc(js[0].depart.name)} → ${esc(js[0].arrive.name)}${r.stale ? ' <span class="stale">· not updated</span>' : ''}`;
+      if (!js.length && r.error) { // live times failed: keep showing last time's, and say so
+        el.querySelector('#sub').innerHTML = subLine(list, { cls: 'stale', text: 'not updated' });
+        return;
+      }
+      if (js.length) el.querySelector('#sub').innerHTML = subLine(js, r.stale ? { cls: 'stale', text: 'not updated' } : null);
       el.querySelector('#bn').innerHTML = banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, js.length ? js : list)));
       wireBanners(el.querySelector('#bn'));
       remember(js);
-      list = mergeJourneys(list, js);
+      // live times replace last time's (a service that's gone from the live list goes from here too)
+      list = mergeJourneys(r.stale ? list : list.filter((j) => !j.cached), js);
+      if (!r.stale) storeJourneys(key, list);
       draw();
       setTimeout(maybeMore, 50);
       tighten(true);
