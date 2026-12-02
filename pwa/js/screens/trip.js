@@ -4,7 +4,7 @@ import { esc, h } from '../ui.js';
 import { listTrips } from '../store.js';
 import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
-import { modeNoun, tripModes } from '../modes.js';
+import { modeNoun, tripModes, kindById } from '../modes.js';
 import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor } from '../components.js';
 import { mergeJourneys, nextPageAt } from '../journeys.js';
 
@@ -15,8 +15,9 @@ const TRACKABLE = new Set(['train', 'metro', 'bus', 'lightrail']);
 
 registerScreen('trip', {
   tab: 'home',
-  render(el, { from, to }) {
+  render(el, { from, to, kind }) {
     const saved = savedTripFor(from, to);
+    const modes = tripModes(saved) || (kindById(kind) ? kindById(kind).modes.join(',') : undefined);
     el.append(h(`<div>${back('Trips')}<div style="display:flex;align-items:baseline;gap:10px"><h1 class="title" id="ttl" style="flex:1">${esc(saved?.name || 'Journeys')}</h1>${saved ? `<a class="sub" href="#/edit/${encodeURIComponent(saved.id)}">Edit</a>` : ''}</div><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
     let alerts = [];
     let list = [];
@@ -34,7 +35,7 @@ registerScreen('trip', {
 
     // first page: refreshed every 30 s (live delays); later pages are added as you scroll
     const load = async (alive) => {
-      const [r, a] = await Promise.all([api.get('/api/trips', { from, to, modes: tripModes(saved) }), alerts.length ? null : api.get('/api/alerts')]);
+      const [r, a] = await Promise.all([api.get('/api/trips', { from, to, modes }), alerts.length ? null : api.get('/api/alerts')]);
       if (!alive()) return;
       if (a) alerts = a.data?.alerts || [];
       const js = r.data?.journeys || [];
@@ -52,7 +53,7 @@ registerScreen('trip', {
       if (loadingMore || exhausted || !at) return;
       loadingMore = true;
       footer.textContent = 'Loading more…';
-      const r = await api.get('/api/trips', { from, to, modes: tripModes(saved), at });
+      const r = await api.get('/api/trips', { from, to, modes, at });
       loadingMore = false;
       if (gone) return;
       const js = r.data?.journeys || [];

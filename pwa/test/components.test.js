@@ -78,10 +78,15 @@ describe('departureRow (trip screen, TripView-style)', async () => {
     expect(departureRow(j({ depart: { ...j().depart, estimated: at('09:40') } }), NOW).querySelector('.drow-count').textContent.trim()).toBe('Now');
     expect(departureRow(j({ depart: { ...j().depart, estimated: at('09:41') } }), NOW).querySelector('.drow-count').textContent.replace(/\s+/g, ' ').trim()).toBe('1 min');
   });
-  it('a journey with a change shows both lines and the change count', () => {
+  it('a journey with a change shows both lines (no "1 change" text: the badges say it)', () => {
     const row = departureRow(j({ changes: 1, legs: [leg('T9'), leg('T1')] }), NOW);
     expect([...row.querySelectorAll('.drow-line .pill')].map((p) => p.textContent)).toEqual(['T9', 'T1']);
-    expect(row.textContent).toContain('1 change');
+    expect(row.textContent).not.toContain('change');
+  });
+  it('shows how long the whole trip takes, from live times', () => {
+    expect(departureRow(j(), NOW).querySelector('.drow-dur').textContent).toBe('4 min');
+    const long = j({ arrive: { id: 'B', name: 'Central Station', planned: at('10:20'), estimated: at('10:47') } });
+    expect(departureRow(long, NOW).querySelector('.drow-dur').textContent).toBe('1 h 5 min');
   });
   it('cancelled services are marked', () => {
     const row = departureRow(j({ cancelled: true }), NOW);

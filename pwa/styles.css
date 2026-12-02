@@ -239,3 +239,6 @@ body.typing .tabs { visibility: hidden; }
 .drow.cancelled .drow-time, .drow.cancelled .drow-arr { text-decoration: line-through; color: var(--muted); }
 .jlist-foot { text-align: center; padding: 18px; font-size: 14px; min-height: 20px; }
 .drow-fare { color: var(--muted); margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.drow-dur { font-size: 12.5px; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+.voice-kind { margin: 0 0 14px; }
+.voice-kind button { font-size: 14px; font-weight: 600; }

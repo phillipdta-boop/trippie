@@ -1,4 +1,5 @@
 // Turns what the user said (or typed) into an action. Pure: no speech APIs here.
+import { kindOfTrip } from './modes.js';
 const FILLER = new Set(['next', 'the', 'a', 'train', 'trains', 'bus', 'buses', 'metro', 'to', 'please', 'get', 'me', 'my', 'trip', 'go', 'going', 'service', 'services']);
 const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 const words = (s) => norm(s).split(' ').filter((w) => w && !FILLER.has(w)).join(' ');
@@ -49,6 +50,19 @@ export function parseQuery(text, trips = []) {
   if (plan) return { kind: 'plan', from: plan[1].trim(), to: plan[2].trim() };
 
   return { kind: 'search', text: clean };
+}
+
+/**
+ * parseQuery with the kind picked on the voice sheet (rail / bus / lightrail): saved trips of that kind are
+ * matched first (then any saved trip), and everything else carries tripKind so stop searches stay to that kind.
+ */
+export function parseQueryFor(text, trips = [], kind = null) {
+  if (kind) {
+    const own = parseQuery(text, trips.filter((t) => kindOfTrip(t) === kind));
+    if (own.kind === 'trip') return own;
+  }
+  const q = parseQuery(text, trips);
+  return q.kind === 'trip' || !kind ? q : { ...q, tripKind: kind };
 }
 
 /* ---------- speech ---------- */

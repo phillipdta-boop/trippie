@@ -3,7 +3,7 @@ import { mergeJourneys, nextPageAt } from '../js/journeys.js';
 
 const NOW = Date.parse('2026-12-03T09:40:00+11:00');
 const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
-const J = (id, dep, est) => ({ id, depart: { planned: at(dep), estimated: est ? at(est) : null }, arrive: { planned: at(dep) } });
+const J = (id, dep, est, arr) => ({ id, depart: { planned: at(dep), estimated: est ? at(est) : null }, arrive: { planned: at(arr || dep) } });
 
 describe('mergeJourneys (trip screen list that grows as you scroll)', () => {
   it('adds later pages after the first, in departure order, without duplicates', () => {
@@ -19,9 +19,20 @@ describe('mergeJourneys (trip screen list that grows as you scroll)', () => {
     const list = mergeJourneys([J('old', '09:30'), J('a', '09:42')], [], NOW);
     expect(list.map((j) => j.id)).toEqual(['a']);
   });
-  it('sorts by expected departure, not timetable', () => {
-    const list = mergeJourneys([J('late', '09:42', '09:50'), J('b', '09:45')], [], NOW);
-    expect(list.map((j) => j.id)).toEqual(['b', 'late']);
+  it('earliest arrival first, even when it leaves later (a quicker change beats a slow direct train)', () => {
+    const direct = J('direct', '08:34', null, '09:12');
+    const change = J('change', '08:40', null, '09:10');
+    expect(mergeJourneys([direct, change], [], Date.parse(at('08:30'))).map((j) => j.id)).toEqual(['change', 'direct']);
+  });
+  it('same arrival: the one that leaves later comes first (less waiting)', () => {
+    const early = J('early', '08:31', null, '09:00');
+    const later = J('later', '08:36', null, '09:00');
+    expect(mergeJourneys([early, later], [], Date.parse(at('08:30'))).map((j) => j.id)).toEqual(['later', 'early']);
+  });
+  it('uses live times: a delayed arrival moves down', () => {
+    const a = { ...J('a', '08:31', null, '09:00'), arrive: { planned: at('09:00'), estimated: at('09:09') } };
+    const b = J('b', '08:33', null, '09:05');
+    expect(mergeJourneys([a, b], [], Date.parse(at('08:30'))).map((j) => j.id)).toEqual(['b', 'a']);
   });
 });
 

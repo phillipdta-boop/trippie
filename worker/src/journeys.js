@@ -64,7 +64,8 @@ export function normaliseJourney(raw) {
   const arrive = legs[legs.length - 1].to;
   const delayMin = first && first.from.estimated && first.from.planned ? minutesBetween(first.from.planned, first.from.estimated) : null;
   return {
-    id: `${first?.realtimeTripId || first?.line || 'j'}@${first?.from.planned || depart.planned}`,
+    // every service in it, so two journeys that start on the same train but change differently stay apart
+    id: `${(ride.length ? ride : [first]).map((l) => l?.realtimeTripId || l?.line || 'j').join('+')}@${first?.from.planned || depart.planned}`,
     depart: first && legs[0].mode === 'walk' ? { ...depart, platform: first.from.platform } : depart,
     arrive,
     durationMin: minutesBetween(depart.planned, arrive.planned),
@@ -123,9 +124,9 @@ export async function trips(url, env) {
   const raw = await tfnsw(env, '/v1/tp/trip', {
     depArrMacro: 'dep', ...when(url),
     type_origin: 'any', name_origin: from, type_destination: 'any', name_destination: to,
-    calcNumberOfTrips: '6', TfNSWTR: 'true', ...exclusions(url),
+    calcNumberOfTrips: '8', TfNSWTR: 'true', ...exclusions(url),
   }, { ttl: LIVE_TTL });
-  return { journeys: (raw.journeys || []).filter((j) => j.legs?.length).slice(0, 6).map(normaliseJourney) };
+  return { journeys: (raw.journeys || []).filter((j) => j.legs?.length).slice(0, 8).map(normaliseJourney) };
 }
 
 export async function departures(url, env) {

@@ -2,12 +2,18 @@
 import { go } from './core.js';
 import { esc, h, openOverlay, toast } from './ui.js';
 import { listTrips } from './store.js';
-import { parseQuery, startListening, isVoiceSupported } from './voice.js';
+import { parseQueryFor, startListening, isVoiceSupported } from './voice.js';
+import { KINDS, kindById } from './modes.js';
+import { linePill } from './format.js';
+
+const KIND_KEY = 'trippie.voiceKind';
+const voiceKind = () => { try { return kindById(localStorage.getItem(KIND_KEY))?.id || 'rail'; } catch { return 'rail'; } };
+const kindColor = (id) => linePill('', id === 'rail' ? 'train' : id).color;
 import { resolveStop, PREFILL_KEY } from './screens/edit.js';
 
-async function act(text, close) {
+async function act(text, close, kind) {
   const trips = listTrips();
-  const q = parseQuery(text, trips);
+  const q = parseQueryFor(text, trips, kind);
   if (q.kind === 'search' && !q.text) return;
   close();
   if (q.kind === 'trip') {
@@ -18,12 +24,12 @@ async function act(text, close) {
     if (location.hash.startsWith('#/edit')) location.reload(); else go('#/edit');
   } else if (q.kind === 'plan') {
     toast(`Finding ${q.from} to ${q.to}…`);
-    const [a, b] = await Promise.all([resolveStop(q.from), resolveStop(q.to)]);
+    const [a, b] = await Promise.all([resolveStop(q.from, q.tripKind), resolveStop(q.to, q.tripKind)]);
     if (!a || !b) { toast(`Couldn’t find ${!a ? q.from : q.to}`); return; }
-    go(`#/trip/${encodeURIComponent(a.id)}/${encodeURIComponent(b.id)}`);
+    go(`#/trip/${encodeURIComponent(a.id)}/${encodeURIComponent(b.id)}${q.tripKind ? '/' + q.tripKind : ''}`);
   } else {
     const name = q.kind === 'departures' ? q.stop : q.text;
-    const s = await resolveStop(name);
+    const s = await resolveStop(name, q.tripKind);
     if (!s) { toast(`Couldn’t find ${name}`); return; }
     go('#/departures/' + encodeURIComponent(s.id));
   }
@@ -33,11 +39,16 @@ export function openVoice() {
   const supported = isVoiceSupported();
   const wave = '<div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
   const { panel, close } = openOverlay(`
+    <div class="seg voice-kind" role="radiogroup" aria-label="Search for">${KINDS.map((k) => `<button type="button" role="radio" data-vkind="${k.id}" style="--kc:${kindColor(k.id)}">${esc(k.label)}</button>`).join('')}</div>
     <h2>${supported ? 'Listening…' : 'Voice isn’t available'}</h2>
     ${supported ? wave : ''}
     <div class="transcript" id="said" aria-live="polite">${supported ? '' : '<span class="sub">This browser can’t listen. Search for a stop instead.</span>'}</div>
     <p class="hint">Try “next train home”, “Central to Parramatta”, “trains from Strathfield” or “add trip Strathfield to Wynyard”.</p>`,
   { onClose: () => stop() });
+  let kind = voiceKind();
+  const markKind = () => panel.querySelectorAll('[data-vkind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.vkind === kind)));
+  markKind();
+  panel.querySelectorAll('[data-vkind]').forEach((b) => { b.onclick = () => { kind = b.dataset.vkind; try { localStorage.setItem(KIND_KEY, kind); } catch { /* private mode */ } markKind(); }; });
   if (!supported) return;
   const said = panel.querySelector('#said');
   let stop = () => {};
@@ -48,7 +59,7 @@ export function openVoice() {
     if (acted || !text.trim()) return;
     acted = true;
     stop('stop');
-    act(text, close);
+    act(text, close, kind);
   };
   const fallback = (why) => {
     if (acted) return;

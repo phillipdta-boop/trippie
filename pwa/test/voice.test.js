@@ -109,3 +109,22 @@ describe('startListening', () => {
     expect(got).toEqual([]);
   });
 });
+
+describe('parseQueryFor: the Train / Bus / Light rail choice on the voice sheet', async () => {
+  const { parseQueryFor } = await import('../js/voice.js');
+  const st = (id, name, modes) => ({ id, name, modes, lat: 0, lon: 0 });
+  const railHome = { id: 'r', name: 'Work → Home', kind: 'rail', from: st('W', 'Wynyard Station', ['train']), to: st('C', 'Central Station', ['train']) };
+  const lrHome = { id: 'l', name: 'Dulwich → Central', kind: 'lightrail', from: st('D', 'Dulwich Grove Light Rail', ['lightrail']), to: st('CL', 'Central Light Rail', ['lightrail']) };
+  it('a saved trip of the chosen kind wins', () => {
+    expect(parseQueryFor('central', [railHome, lrHome], 'lightrail')).toMatchObject({ kind: 'trip', tripId: 'l' });
+    expect(parseQueryFor('central', [railHome, lrHome], 'rail')).toMatchObject({ kind: 'trip', tripId: 'r' });
+  });
+  it('if no trip of that kind matches, any saved trip still can', () => {
+    expect(parseQueryFor('central', [railHome], 'bus')).toMatchObject({ kind: 'trip', tripId: 'r' });
+  });
+  it('searches, plans and new trips carry the chosen kind', () => {
+    expect(parseQueryFor('Burwood to Strathfield', [], 'bus')).toEqual({ kind: 'plan', from: 'Burwood', to: 'Strathfield', tripKind: 'bus' });
+    expect(parseQueryFor('trains from Strathfield', [], 'rail')).toEqual({ kind: 'departures', stop: 'Strathfield', tripKind: 'rail' });
+    expect(parseQueryFor('add trip Central to Dulwich Grove', [], 'lightrail')).toMatchObject({ kind: 'add', tripKind: 'lightrail' });
+  });
+});

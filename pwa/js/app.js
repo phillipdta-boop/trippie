@@ -40,7 +40,7 @@ document.addEventListener('focusout', () => setTimeout(() => { document.body.cla
    #/fare  #/settings */
 const ROUTES = [
   [/^#?\/?$/, 'home'],
-  [/^#\/trip\/([^/]+)\/([^/]+)$/, 'trip', ['from', 'to']],
+  [/^#\/trip\/([^/]+)\/([^/]+)(?:\/(rail|bus|lightrail))?$/, 'trip', ['from', 'to', 'kind']],
   [/^#\/journey\/(.+)$/, 'journey', ['id']],
   [/^#\/track\/(.+)\/(\d+)$/, 'track', ['id', 'leg']],
   [/^#\/departures\/([^/]+)$/, 'departures', ['stop']],

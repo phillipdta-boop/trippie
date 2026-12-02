@@ -50,6 +50,24 @@ describe('normaliseJourney', () => {
   });
 });
 
+describe('journey ids', () => {
+  it('two journeys that start on the same train but continue differently get different ids', () => {
+    const raw = fx('trip.json').journeys[1];
+    const stayOn = { ...raw, legs: raw.legs.slice(0, 1) };
+    expect(normaliseJourney(raw).id).not.toBe(normaliseJourney(stayOn).id);
+  });
+});
+
+describe('how many options', () => {
+  it('asks the planner for 8 journeys and keeps all of them', async () => {
+    const many = { journeys: Array.from({ length: 8 }, (_, i) => fx('trip.json').journeys[i % 2]) };
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(many)));
+    const out = await trips(new URL('https://x/api/trips?from=a&to=b'), env);
+    expect(spy.mock.calls[0][0]).toContain('calcNumberOfTrips=8');
+    expect(out.journeys).toHaveLength(8);
+  });
+});
+
 describe('fares', () => {
   it('journey fare parsed per rider type', () => {
     expect(direct.fare).toEqual({ adult: 4.2, child: 2.1, concession: 2.1, senior: 2.5 });

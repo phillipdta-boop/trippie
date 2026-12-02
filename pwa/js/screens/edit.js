@@ -148,7 +148,10 @@ registerScreen('edit', {
       if (pre) {
         if (pre.name) { nameEl.value = pre.name.charAt(0).toUpperCase() + pre.name.slice(1); nameTouched = true; }
         let a = null, b = null;
-        for (const k of KINDS) {
+        // the kind picked on the voice sheet first; then the others, rail first
+        const order = kindById(pre.tripKind) ? [kindById(pre.tripKind), ...KINDS.filter((k) => k.id !== pre.tripKind)] : KINDS;
+        if (kindById(pre.tripKind)) setKind(pre.tripKind);
+        for (const k of order) {
           [a, b] = await Promise.all([resolveStop(pre.from, k.id), resolveStop(pre.to, k.id)]);
           if (a && b) { setKind(k.id); break; }
         }

@@ -108,6 +108,13 @@ export function openLogTrip({ journey, tripId = null, label }) {
 }
 
 /** One journey row for lists. */
+/** "26 min" / "1 h 5 min": door-to-door, from live times where there are any. */
+export function tripLength(j) {
+  const min = Math.round((Date.parse(j.arrive.estimated || j.arrive.planned) - Date.parse(departAt(j))) / 60000);
+  if (!Number.isFinite(min) || min < 0) return '';
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+}
+
 const shortName = (n) => String(n || '').replace(/ (Station|Light Rail)$/i, '');
 
 /**
@@ -135,7 +142,7 @@ export function departureRow(j, now = Date.now()) {
     <div class="drow-end">
       <div class="drow-dest">${esc(shortName(j.arrive.name))}</div>
       <div class="drow-arr num">${clock(j.arrive.estimated || j.arrive.planned)}</div>
-      <div class="drow-line">${j.changes ? `<span class="badge">${j.changes} change${j.changes > 1 ? 's' : ''}</span>` : ''}${pills}</div>
+      <div class="drow-line"><span class="drow-dur">${tripLength(j)}</span>${pills}</div>
     </div>
   </a>`);
 }
