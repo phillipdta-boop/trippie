@@ -16,10 +16,20 @@ looking professional. Success = they delete TripView and use this daily without 
    delay (red when late), platform, cancellations.
 2. **Live times / trip detail** — tap a departure to see every leg and stop with live times,
    including interchanges.
-3. **Track a train** — from a departure, follow that service: live position on a map,
-   live arrival time at the user's stop, auto-refresh (~10–15 s) while the screen is open.
-4. **Disruptions** — map + list of current alerts across the network (trackwork, delays,
-   closures, lift outages are lower priority). User's saved-trip lines are shown first.
+3. **Track a train** — from a departure, follow that service on a real street map (OSM) with
+   the actual route geometry drawn, the vehicle's live position, and the user's own GPS position
+   snapped to the line; the map follows the user. Live arrival time at the user's stop,
+   auto-refresh (~10–15 s) while the screen is open. (Revised 2026-12-02 after mockups.)
+4. **Disruption banners** — no Disruptions tab. When a current alert affects a line or stop of a
+   saved trip, a banner shows on that trip's home card and on its journey screens; tap to read.
+   (Revised 2026-12-02: replaces the network-wide disruptions map/list.)
+4b. **Fare** — second tab. Every journey shows its estimated Opal fare (from the TfNSW trip
+   planner, which prices peak/off-peak and same-journey transfers). "Log trip" records a trip the
+   user actually took (fare prefilled, editable, time = now, editable). Fare stats apply Opal caps
+   (daily, Sunday, weekly Mon–Sun; amounts editable in Settings): this week / this month spend,
+   trip count, average per trip, spend per saved trip, progress to this week's cap, log history
+   with delete. Rider type default Adult; Settings offers Child/Youth, Concession, Senior.
+   (Added 2026-12-02, user decision: apply caps.)
 5. **Ask by voice** — mic button: user says "next train home", "Central to Parramatta",
    "trains from Strathfield". App opens the matching saved trip, or plans the trip, or
    shows departures from a stop. Fallback: a text box (iOS keyboard dictation works there).
@@ -30,7 +40,8 @@ looking professional. Success = they delete TripView and use this daily without 
 
 - Push notifications / "leave now" alerts (iOS web-push needs extra setup; later).
 - Offline timetables (app needs a connection; show last-loaded data with a "stale" badge).
-- Opal card / fares.
+- Reading the user's real Opal card account/balance (fares are estimated and logged manually).
+- Network-wide disruptions map.
 - Multi-user accounts, sync between devices. Saved trips live on the phone (localStorage).
 
 ## Anti-goals
@@ -89,9 +100,14 @@ looking professional. Success = they delete TripView and use this daily without 
      every 30 s while visible. Mic button + search box in the header.
    - **Trip results**: departures for an origin→destination with legs summary.
    - **Trip detail**: legs, stops, live times, platform; "Track" button.
-   - **Track**: map with the vehicle marker + route line, ETA at user's stop, refresh 10–15 s,
-     stops when the screen is hidden.
-   - **Disruptions**: map with markers for affected stops/lines + list below; "my lines" first.
+   - **Track**: real OSM map, route geometry from the planner leg path, vehicle marker, user's
+     GPS dot snapped to the line (map follows the user; a "Follow" toggle stops following when
+     they pan), ETA at user's stop, refresh 10–15 s, stops when the screen is hidden.
+   - **Disruption banner** on home cards / journey screens for alerts matching the trip's lines
+     or stops.
+   - **Fare** tab: stats (caps applied) + log history; "Log trip" on journey screens and home
+     cards with the estimated fare prefilled.
+   - Tab bar: Trips · Fare · Settings.
    - **Add/edit trip**: stop search (autocomplete), name the trip ("Home → Work"),
      reorder/delete.
    - **Settings**: relay URL (prefilled), about/version.
@@ -121,8 +137,8 @@ spacing. Mockups shown to the user before building the UI.
   `trip` planner for the next few journeys between them, including ones with changes (shown
   as a "1 change" badge). Each row shows first-leg departure time, live delay, and the
   departure platform/stand.
-- **Location** (my call; user didn't specify): optional and only on demand. A "Near me"
-  button in stop search asks for location the first time it's tapped; nothing else uses it.
+- **Location**: used on demand only — the "Near me" button in stop search, and the Track
+  screen (to show the user's position on the line; revised 2026-12-02). Nothing else uses it.
   Voice tie-break without location: "next train home" / "…to work" opens the saved trip
   whose **destination** matches the word; "from home" matches the origin.
 
@@ -132,8 +148,10 @@ spacing. Mockups shown to the user before building the UI.
 - Platform: home-screen web app (PWA), not App Store.
 - Relay: Cloudflare Worker.
 - Voice: ask by voice (not spoken answers).
-- Feature set: saved trips, live times, tracking upcoming trains, map of network issues,
-  professional look.
+- Feature set: saved trips, live times, tracking upcoming trains, professional look.
+- After mockups (2026-12-02): disruptions become per-trip banners (no tab); new Fare tab with
+  logged trips and Opal caps applied; Track map shows the real line and the user's GPS position
+  following along it. No changes requested to the logo or overall look.
 
 ## Left to the builder
 
