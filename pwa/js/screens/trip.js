@@ -5,12 +5,13 @@ import { listTrips } from '../store.js';
 import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { modeNoun, tripModes, kindById } from '../modes.js';
-import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor, legStopsHtml } from '../components.js';
+import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor, legCard, backLink } from '../components.js';
 import { mergeJourneys, nextPageAt } from '../journeys.js';
 import { servicesFor, mergeServices, withChoices, stepPick, tightenAll } from '../connections.js';
 
 let stop = () => {};
-const back = (label = 'Back', href = '#/') => `<a class="back" href="${href}">‹ ${esc(label)}</a>`;
+const back = (label = 'Back', href = '#/') => backLink(label, href);
+const shortStation = (n) => String(n || '').replace(/ (Station|Light Rail)$/i, '');
 const savedTripFor = (fromId, toId) => listTrips().find((t) => t.from.id === fromId && t.to.id === toId) || null;
 const TRACKABLE = new Set(['train', 'metro', 'bus', 'lightrail']);
 const isRide = (l) => l.mode !== 'walk';
@@ -186,12 +187,11 @@ registerScreen('journey', {
     const draw = () => {
       view = Object.keys(picks).length ? withChoices(journey, alts, picks) : withChoices(journey, {}, {});
       const j = view;
-      const d = formatDelay(j.delayMin);
       const f = fareFor(j);
       const bannerOpen = !!el.querySelector('.banner-body:not([hidden])');
-      el.innerHTML = `${back(trip?.name || 'Journeys', trip ? '#/' : `#/trip/${encodeURIComponent(from)}/${encodeURIComponent(to)}`)}
-        <div class="hero"><h1 class="num">${clock(departAt(j))} → ${clock(j.arrive.estimated || j.arrive.planned)}</h1>
-          <div class="sub" style="font-size:14px;margin-top:4px">${j.durationMin} min · ${j.cancelled ? '<span class="late">Cancelled</span>' : `<span class="${d.tone}">${d.text}</span>`}${j.changes ? ` · ${j.changes} change${j.changes > 1 ? 's' : ''}` : ''}${f != null ? ` · ${money(f)}` : ''}</div></div>
+      el.innerHTML = `${back('Journeys', `#/trip/${encodeURIComponent(from)}/${encodeURIComponent(to)}`)}
+        <h1 class="title">${esc(shortStation(j.depart.name))} to ${esc(shortStation(j.arrive.name))}</h1>
+        <div class="jsum" id="sum"></div>
         <div style="margin-top:12px">${banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, [j])))}</div>
         ${j.changed ? `<div class="alt-note"><span>Showing other services</span><button class="linkish" id="reset">Back to planned</button></div>` : ''}
         <div id="legs"></div>
@@ -199,6 +199,10 @@ registerScreen('journey', {
         <button class="btn block" id="log" style="margin-top:18px">Log this trip${f != null ? ` · ${money(f)}` : ''}</button>`;
       wireBanners(el);
       if (bannerOpen) el.querySelector('[data-banner]')?.click();
+      // the same row as in the list of journeys, as a summary (not a link)
+      const sum = departureRow(j);
+      sum.removeAttribute('href');
+      el.querySelector('#sum').append(sum);
       const legs = el.querySelector('#legs');
       let rideNo = 0;
       j.legs.forEach((leg, i) => {
@@ -214,14 +218,7 @@ registerScreen('journey', {
           return;
         }
         const moved = picks[i] != null || (j.changed && leg !== journey.legs[i]);
-        legs.append(h(`<section class="leg${moved ? ' moved' : ''}">
-          <div class="leg-head">${pill(leg.line, leg.mode)}<span class="leg-to">${leg.destination ? 'towards ' + esc(leg.destination) : esc(leg.lineName || '')}</span>${leg.cancelled ? '<span class="late">Cancelled</span>' : ''}
-            <span class="leg-step" role="group" aria-label="Other services">
-              <button type="button" data-step="${i}" data-dir="-1" aria-label="Earlier service">▲</button>
-              <button type="button" data-step="${i}" data-dir="1" aria-label="Later service">▼</button>
-            </span></div>
-          ${legStopsHtml(leg, i, open.has(i))}
-        </section>`));
+        legs.append(h(legCard(leg, i, { expanded: open.has(i), moved })));
       });
       legs.querySelectorAll('[data-stops-toggle]').forEach((b) => {
         b.onclick = () => { const i = Number(b.dataset.stopsToggle); if (open.has(i)) open.delete(i); else open.add(i); draw(); };

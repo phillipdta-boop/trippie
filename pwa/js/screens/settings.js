@@ -25,7 +25,7 @@ registerScreen('settings', {
       <div class="row-btns"><button class="btn small" id="relayReset">Reset</button><button class="btn small primary" id="relaySave">Save</button></div>
 
       <h3 class="section">About</h3>
-      <p class="sub">Trippie · version ${esc(when)} · <button class="back" style="padding:0;font-size:13px" id="upd">Check for updates</button></p>
+      <p class="sub">Trippie · version ${esc(when)} · <button class="linkish" style="padding:0;font-size:13px" id="upd">Check for updates</button></p>
       <p class="sub">Live data from Transport for NSW Open Data. Maps © OpenStreetMap contributors. Trippie isn’t affiliated with Transport for NSW.</p>`;
     const fill = (c) => { el.querySelector('#cDaily').value = c.daily.toFixed(2); el.querySelector('#cWeekend').value = c.weekend.toFixed(2); el.querySelector('#cWeekly').value = c.weekly.toFixed(2); };
     fill(caps);

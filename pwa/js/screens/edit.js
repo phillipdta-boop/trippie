@@ -1,5 +1,6 @@
 // Add / edit a saved trip. New trips start by choosing what you're catching (Train & Metro, Bus,
 // Light rail); the stop search, "Near me" and voice then only offer stops of that kind.
+import { backLink } from '../components.js';
 import { api, registerScreen, go } from '../core.js';
 import { esc, h, debounce, toast } from '../ui.js';
 import { listTrips, saveTrip, deleteTrip, moveTrip } from '../store.js';
@@ -51,7 +52,7 @@ registerScreen('edit', {
 
     function chooseKind() {
       el.append(h(`<div>
-        <button class="back" onclick="history.back()">‹ Back</button>
+        ${backLink('Back')}
         <h1 class="title">Add a trip</h1>
         <p class="sub">What are you catching?</p>
         <div class="kind-pick">${KINDS.map((k) => `<button type="button" class="kind-card" data-kind="${k.id}" style="--kc:${kindColor(k.id)}">
@@ -66,7 +67,7 @@ registerScreen('edit', {
       const picked = { from: existing?.from || null, to: existing?.to || null };
       let nameTouched = !!existing;
       el.append(h(`<div>
-        <button class="back" ${existing || pre ? 'onclick="history.back()"' : 'id="toKinds"'}>‹ Back</button>
+        ${existing || pre ? backLink('Back') : backLink('Back').replace('onclick="history.back()"', 'id="toKinds"')}
         <h1 class="title">${existing ? 'Edit trip' : 'Add a trip'}</h1>
         <div class="seg" role="radiogroup" aria-label="Trip type">${KINDS.map((k) => `<button type="button" role="radio" data-seg="${k.id}" style="--kc:${kindColor(k.id)}">${kindIcon(k.id, 16)}<span>${esc(k.label)}</span></button>`).join('')}</div>
         <p class="sub" id="hint"></p>

@@ -54,7 +54,10 @@ h1.title { font-size: 26px; letter-spacing: -0.02em; margin: 6px 0 4px; }
 .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; white-space: nowrap; }
 .stale { font-size: 12px; color: var(--amber); }
 .cancel { text-decoration: line-through; color: var(--muted); }
-.back { display: inline-flex; align-items: center; gap: 4px; color: var(--amber); font-size: 16px; padding: 4px 0 8px; background: none; border: 0; cursor: pointer; }
+.back { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 14px 0 8px; margin: 2px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.back .back-ico { color: var(--amber); flex: none; }
+.back:active { background: var(--surface-2); }
+.back:focus-visible { outline: 2px solid var(--me); outline-offset: 2px; }
 .empty { text-align: center; padding: 48px 12px; color: var(--muted); }
 .empty h2 { color: var(--text); font-size: 19px; margin: 12px 0 6px; }
 
@@ -220,7 +223,7 @@ body.typing .tabs { visibility: hidden; }
 
 /* trip screen: departure-board rows (countdown in the line colour | leaves | arrives) */
 .jlist { margin: 10px -18px 0; }
-.jlist .drow { display: grid; grid-template-columns: 76px 1fr auto; gap: 0; padding: 0; align-items: stretch; border-bottom: 1px solid var(--line); min-height: 76px; color: var(--text); }
+.jlist .drow, .jsum .drow { display: grid; grid-template-columns: 76px 1fr auto; gap: 0; padding: 0; align-items: stretch; border-bottom: 1px solid var(--line); min-height: 76px; color: var(--text); }
 .drow:active { background: var(--surface); }
 .drow-count { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-size: 24px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .drow-count small { font-size: 12px; font-weight: 650; letter-spacing: 0; margin-top: 3px; opacity: .92; }
@@ -265,3 +268,27 @@ body.typing .tabs { visibility: hidden; }
 .gap.late { color: var(--late); }
 .drow-tight { font-size: 12px; color: var(--amber); margin-top: 2px; white-space: nowrap; }
 .leaflet-container .leaflet-control-attribution { font-size: 10px; line-height: 1.4; max-width: 75%; }
+
+/* journey screen: summary row and ride cards in the trip list's style */
+.jsum { margin: 8px 0 4px; }
+.jsum .drow { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.jsum .drow:active { background: var(--surface); }
+.lcard { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.lcard.moved { border-color: var(--me); box-shadow: 0 0 0 1px var(--me); }
+.lcard-row { display: grid; grid-template-columns: 76px 1fr auto; min-height: 76px; }
+.lcard-line { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.lcard-line b { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+.lcard-line small { font-size: 11.5px; font-weight: 600; margin-top: 4px; opacity: .92; }
+.lcard .drow-mid { padding: 9px 12px; min-width: 0; }
+.lcard .drow-end { padding: 9px 14px 9px 4px; }
+.lcard-towards { flex: 1; min-width: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcard-foot { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 12px; border-top: 1px solid var(--line); }
+.lcard-foot .stops-toggle { margin: 0; background: var(--bg); }
+.lcard-foot .sub { font-size: 13px; }
+.lcard .stops { padding: 4px 14px 8px 36px; border-top: 1px solid var(--line); --lc-w: 4px; }
+.lcard .stops::before { left: 19px; }
+.lcard .stops li::before { left: -21px; }
+.lcard.cancelled .drow-time, .lcard.cancelled .drow-arr { text-decoration: line-through; color: var(--muted); }
+.lcard.cancelled .lcard-line { background: var(--surface-2) !important; color: var(--muted); text-shadow: none; }
+#legs .gap, #legs .walk { margin: 8px 0 0; padding: 7px 12px; border-radius: 10px; background: none; border: 1px dashed var(--line); text-align: center; font-size: 13px; }
+#legs .walk { color: var(--muted); }

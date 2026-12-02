@@ -177,3 +177,49 @@ export function journeyRow(j, now = Date.now()) {
     <span class="legs-sum">${delayHtml(j)}${f != null ? ` · ${money(f)}` : ''}</span>
   </a>`);
 }
+
+const CHEVRON = '<svg class="back-ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+/** The back control at the top of a screen: a link to `href`, or (none given) a button that goes back in history. */
+export function backLink(label = 'Back', href) {
+  const inner = `${CHEVRON}<span>${esc(label)}</span>`;
+  return href
+    ? `<a class="back" href="${esc(href)}" aria-label="Back to ${esc(label)}">${inner}</a>`
+    : `<button type="button" class="back" onclick="history.back()" aria-label="Back">${inner}</button>`;
+}
+
+const MODE_WORD = { train: 'Train', metro: 'Metro', bus: 'Bus', lightrail: 'Light rail', coach: 'Coach', ferry: 'Ferry' };
+/** One ride on the journey screen, laid out like the trip list's rows; the stops between fold away. */
+export function legCard(leg, i, { expanded = false, moved = false } = {}) {
+  const word = leg.mode === 'bus' ? 'Stand' : 'Platform';
+  const at = (p) => shortName(p.name) + (p.platform ? ` ${word} ${p.platform}` : '');
+  const color = linePill(leg.line, leg.mode).color;
+  const delay = leg.from.estimated && leg.from.planned ? Math.round((Date.parse(leg.from.estimated) - Date.parse(leg.from.planned)) / 60000) : null;
+  const d = leg.cancelled ? { tone: 'late', text: 'Cancelled' } : formatDelay(delay);
+  const all = leg.stops.length ? leg.stops : [leg.from, leg.to];
+  const between = all.length - 2;
+  const arrLate = leg.to.estimated && Date.parse(leg.to.estimated) - Date.parse(leg.to.planned) >= 120000;
+  const stopRow = (s, end) => `<li class="${end ? 'end' : 'mid'}"><span>${esc(s.name)}</span><span class="num">${clock(s.estimated || s.planned)}</span></li>`;
+  return `<section class="lcard${moved ? ' moved' : ''}${leg.cancelled ? ' cancelled' : ''}" style="--lc:${color}">
+    <div class="lcard-row">
+      <div class="lcard-line" style="background:${color}"><b>${esc(leg.line || '')}</b><small>${esc(MODE_WORD[leg.mode] || '')}</small></div>
+      <div class="drow-mid">
+        <div class="drow-where">${esc(at(leg.from))}</div>
+        <div class="drow-time num">${clock(leg.from.estimated || leg.from.planned)}</div>
+        <div class="drow-status"><i class="dot ${d.tone}"></i><span class="${d.tone}">${esc(d.text)}</span></div>
+      </div>
+      <div class="drow-end">
+        <div class="drow-dest">${esc(at(leg.to))}</div>
+        <div class="drow-arr num${arrLate ? ' late' : ''}">${clock(leg.to.estimated || leg.to.planned)}</div>
+      </div>
+    </div>
+    <div class="lcard-foot">
+      ${between > 0 ? `<button type="button" class="stops-toggle" data-stops-toggle="${i}" aria-expanded="${expanded}">${between} stop${between > 1 ? 's' : ''}<span aria-hidden="true">${expanded ? '▴' : '▾'}</span></button>` : '<span class="sub">Non-stop</span>'}
+      <span class="lcard-towards">${leg.destination ? 'towards ' + esc(leg.destination) : ''}</span>
+      <span class="leg-step" role="group" aria-label="Other services">
+        <button type="button" data-step="${i}" data-dir="-1" aria-label="Earlier service">▲</button>
+        <button type="button" data-step="${i}" data-dir="1" aria-label="Later service">▼</button>
+      </span>
+    </div>
+    ${expanded ? `<div class="stops"><ul>${all.map((s, k) => stopRow(s, k === 0 || k === all.length - 1)).join('')}</ul></div>` : ''}
+  </section>`;
+}

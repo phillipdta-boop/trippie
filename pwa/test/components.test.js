@@ -150,3 +150,55 @@ describe('departureRow: a quick change the planner left out is flagged', async (
     expect(departureRow(j, Date.parse(at('09:50'))).querySelector('.drow-tight')).toBeNull();
   });
 });
+
+describe('backLink: one back control for every screen', async () => {
+  const { backLink } = await import('../js/components.js');
+  it('a link with a chevron icon and the label; escaped', () => {
+    const a = render(backLink('Trips <b>', '#/')).querySelector('a.back');
+    expect(a.getAttribute('href')).toBe('#/');
+    expect(a.querySelector('svg')).not.toBeNull();
+    expect(a.textContent.trim()).toBe('Trips <b>');
+    expect(a.getAttribute('aria-label')).toBe('Back to Trips <b>');
+  });
+  it('a button (history back) when there is no address', () => {
+    const b = render(backLink('Back')).querySelector('button.back');
+    expect(b).not.toBeNull();
+    expect(b.querySelector('svg')).not.toBeNull();
+  });
+});
+
+describe('legCard: a ride on the journey screen, styled like the trip list rows', async () => {
+  const { legCard } = await import('../js/components.js');
+  const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
+  const s = (name, t, e) => ({ name, planned: at(t), estimated: e ? at(e) : null });
+  const leg = { mode: 'train', line: 'T2', destination: 'City Circle via Granville',
+    from: { ...s('Leppington Station', '10:03', '10:05'), platform: '2' }, to: { ...s('Glenfield Station', '10:13'), platform: '2' },
+    stops: [s('Leppington Station', '10:03'), s('Edmondson Park Station', '10:06'), s('Glenfield Station', '10:13')] };
+  it('line block in the line colour; board where and when, with status; get off where and when', () => {
+    const d = render(legCard(leg, 2, { expanded: false }));
+    const c = d.querySelector('.lcard');
+    expect(c.querySelector('.lcard-line').textContent).toContain('T2');
+    expect(c.querySelector('.lcard-line').style.background).not.toBe('');
+    expect(c.querySelector('.drow-where').textContent).toBe('Leppington Platform 2');
+    expect(c.querySelector('.drow-time').textContent).toMatch(/10:05/);
+    expect(c.querySelector('.drow-status').textContent).toContain('2 min late');
+    expect(c.querySelector('.drow-dest').textContent).toBe('Glenfield Platform 2');
+    expect(c.querySelector('.drow-arr').textContent).toMatch(/10:13/);
+    expect(c.querySelector('.lcard-towards').textContent).toContain('towards City Circle via Granville');
+  });
+  it('footer: stops toggle and earlier / later for this ride', () => {
+    const d = render(legCard(leg, 2, { expanded: false }));
+    expect(d.querySelector('[data-stops-toggle="2"]').textContent).toContain('1 stop');
+    expect(d.querySelector('[data-step="2"][data-dir="-1"]').getAttribute('aria-label')).toBe('Earlier service');
+    expect(d.querySelector('[data-step="2"][data-dir="1"]').getAttribute('aria-label')).toBe('Later service');
+    expect(d.textContent).not.toContain('Edmondson Park');
+  });
+  it('expanded: every stop in order', () => {
+    const d = render(legCard(leg, 2, { expanded: true }));
+    expect([...d.querySelectorAll('.stops li')].map((li) => li.firstElementChild.textContent))
+      .toEqual(['Leppington Station', 'Edmondson Park Station', 'Glenfield Station']);
+  });
+  it('a ride you moved to another service is marked', () => {
+    expect(render(legCard(leg, 2, { moved: true })).querySelector('.lcard').classList.contains('moved')).toBe(true);
+  });
+});
