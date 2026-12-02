@@ -45,7 +45,7 @@ registerScreen('trip', {
       remember(js);
       list = mergeJourneys(list, js);
       draw();
-      requestAnimationFrame(maybeMore);
+      setTimeout(maybeMore, 50);
     };
     const loadMore = async () => {
       const at = nextPageAt(list);
@@ -63,7 +63,7 @@ registerScreen('trip', {
       if (list.length === before) { exhausted = true; footer.textContent = 'No more services found.'; return; }
       footer.textContent = '';
       draw();
-      requestAnimationFrame(maybeMore); // still near the bottom (short list, tall screen): keep going
+      setTimeout(maybeMore, 50); // still near the bottom (short list, tall screen): keep going
     };
     // load the next page when you scroll within ~2 screens' worth of rows of the bottom
     const view = document.getElementById('view');
