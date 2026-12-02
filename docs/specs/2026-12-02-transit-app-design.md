@@ -108,8 +108,15 @@ looking professional. Success = they delete TripView and use this daily without 
    - **Fare** tab: stats (caps applied) + log history; "Log trip" on journey screens and home
      cards with the estimated fare prefilled.
    - Tab bar: Trips · Fare · Settings.
-   - **Add/edit trip**: stop search (autocomplete), name the trip ("Home → Work"),
-     reorder/delete.
+   - **Add/edit trip**: three ways to pick stops (user decision 2026-12-02): stop search
+     (autocomplete + "Near me"), **Pick on map** (train + Metro network map: real OSM map with
+     line geometries in line colours and station dots; tap a station → "Start here"/"End here";
+     buses not shown — my call, too many stops), and **by voice** ("add trip Strathfield to
+     Wynyard", optionally with a name) which opens this screen prefilled for confirmation.
+     Name the trip ("Home → Work"), reorder/delete.
+     Network map data: a one-off build script turns TfNSW GTFS static (Sydney Trains + Metro:
+     parent stations + route shapes) into a small bundled GeoJSON (my call); tapped stations
+     are resolved to Trip Planner stop ids via stop_finder by name.
    - **Settings**: relay URL (prefilled), about/version.
 3. **Voice parser**: client-side, simple rules, no AI service:
    - matches a saved trip name/nickname ("home", "work") → open that trip
