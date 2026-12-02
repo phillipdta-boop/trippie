@@ -57,6 +57,12 @@ describe('router', () => {
     expect((await worker.fetch(req('/api/departures'), env, ctx)).status).toBe(400);
   });
 
+  it('alerts route is wired', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    const res = await worker.fetch(req('/api/alerts'), env, ctx);
+    expect(await res.json()).toEqual({ alerts: [] });
+  });
+
   it('unknown route → 404 json', async () => {
     const res = await worker.fetch(req('/api/nope'), env, ctx);
     expect(res.status).toBe(404);

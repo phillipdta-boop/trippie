@@ -1,0 +1,10 @@
+{"version":"10.2.1.42","infos":{"current":[
+ {"id":"a1","priority":"high","subtitle":"T1 delays","content":"<div><p>Allow extra travel time &amp; listen for announcements.</p></div>","url":"https://transportnsw.info/alerts/a1",
+  "timestamps":{"validity":[{"from":"2026-12-02T19:00:00Z","to":"2026-12-03T02:00:00Z"}]},
+  "affected":{"lines":[{"id":"020T1","number":"T1","product":{"class":1}}],"stops":[{"id":"10101100","name":"Central Station","coord":[-33.884,151.2062]},{"id":"nocoord","name":"Somewhere"}]}},
+ {"id":"a2","priority":"veryLow","subtitle":"Route 526 detour","content":"Buses detour via Railway Pde.",
+  "affected":{"lines":[{"number":"526","product":{"class":5}}]}},
+ {"id":"a3","priority":"normal","subtitle":"Ferry F1 changes","content":"x","affected":{"lines":[{"number":"F1","product":{"class":9}}]}},
+ {"id":"a4","priority":"veryHigh","subtitle":"Lift out of service","content":"Lift at Strathfield","affected":{"stops":[{"id":"2000337","name":"Strathfield Station","coord":[-33.8717,151.0942]}]}},
+ {"id":"a5","priority":"normal","subtitle":"Metro trackwork","content":"y","affected":{"lines":[{"number":"M1","product":{"class":2}}]}}
+]}}
