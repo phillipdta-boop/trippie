@@ -1,7 +1,7 @@
 // Calls the Transport for NSW Open Data API with the user's key (Worker secret TFNSW_KEY).
 const BASE = 'https://api.transport.nsw.gov.au';
 const TP_PARAMS = { outputFormat: 'rapidJSON', coordOutputFormat: 'EPSG:4326', version: '10.2.1.42' };
-export const TIMEOUT_MS = 8000;
+export const TIMEOUT_MS = 14000; // the trip planner can take 7 s+ at busy times
 
 export class UpstreamError extends Error {
   constructor(message, status = 502, detail) { super(message); this.status = status; if (detail) this.detail = detail; }

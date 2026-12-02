@@ -38,7 +38,7 @@ describe('api', () => {
     const api2 = createApi({ baseUrl: 'https://r', token: 't', fetch: () => Promise.reject(new TypeError('x')) });
     expect((await api2.get('/api/y')).data).toEqual({ n: 2 });
   });
-  it('a request that hangs gives up after 10 s and keeps last good data', async () => {
+  it('a request that hangs gives up after 16 s (the TfNSW planner can take 7 s+) and keeps last good data', async () => {
     vi.useFakeTimers();
     try {
       const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
@@ -46,7 +46,11 @@ describe('api', () => {
       const api = createApi({ baseUrl: 'https://relay.test', token: 't', fetch });
       await api.get('/api/z');
       const p = api.get('/api/z');
-      await vi.advanceTimersByTimeAsync(10000);
+      let settled = false;
+      p.then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(15000);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1000);
       expect(await p).toEqual({ data: { n: 1 }, stale: true, error: 'timeout' });
     } finally { vi.useRealTimers(); }
   });

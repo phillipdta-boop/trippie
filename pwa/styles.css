@@ -242,3 +242,10 @@ body.typing .tabs { visibility: hidden; }
 .drow-dur { font-size: 12.5px; color: var(--muted); margin-right: 2px; white-space: nowrap; }
 .voice-kind { margin: 0 0 14px; }
 .voice-kind button { font-size: 14px; font-weight: 600; }
+.stops li.toggle { padding: 0; }
+.stops li.toggle::before { display: none; }
+.stops-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--surface); color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; }
+.stops li.mid { font-size: 14px; color: var(--muted); }
+.stops li.mid::before { width: 6px; height: 6px; left: -21px; top: 13px; }
+.track-next { margin-top: 8px; padding: 9px 12px; border-radius: 12px; background: var(--surface); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.track-next .pill { font-size: 11.5px; padding: 1px 6px; }

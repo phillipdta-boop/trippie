@@ -83,7 +83,9 @@ describe('tfnsw upstream', () => {
     }));
     const { tfnsw } = await import('../src/tfnsw.js');
     const p = tfnsw(env, '/v1/tp/stop_finder', { name_sf: 'x' }).catch((e) => e);
-    await vi.advanceTimersByTimeAsync(8000);
+    const { TIMEOUT_MS } = await import('../src/tfnsw.js');
+    expect(TIMEOUT_MS).toBe(14000);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
     const err = await p;
     expect(err.status).toBe(502);
     expect(err.message).toBe('upstream_timeout');

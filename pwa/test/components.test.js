@@ -108,3 +108,32 @@ describe('departureRow fare', async () => {
     expect(departureRow(j, Date.parse(at('09:30'))).querySelector('.drow-fare').textContent).toBe('$4.34');
   });
 });
+
+describe('legStopsHtml: a ride shows where you get on and off; the stops between fold away', async () => {
+  const { legStopsHtml } = await import('../js/components.js');
+  const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
+  const s = (name, t) => ({ name, planned: at(t) });
+  const leg = { mode: 'train', line: 'T8', from: { ...s('Wolli Creek Station', '08:00'), platform: '1' }, to: { ...s('Mascot Station', '08:06'), platform: '1' },
+    stops: [s('Wolli Creek Station', '08:00'), s('International Airport Station', '08:02'), s('Domestic Airport Station', '08:04'), s('Mascot Station', '08:06')] };
+  it('collapsed: boarding and alighting stations, and a "2 stops" toggle', () => {
+    const d = render(legStopsHtml(leg, 0, false));
+    expect([...d.querySelectorAll('li.end')].map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Wolli Creek Station · Platform 1'), expect.stringContaining('Mascot Station · Platform 1')]);
+    expect(d.textContent).not.toContain('Domestic Airport');
+    const btn = d.querySelector('[data-stops-toggle]');
+    expect(btn.textContent).toContain('2 stops');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+  it('expanded: every station in order', () => {
+    const d = render(legStopsHtml(leg, 0, true));
+    expect([...d.querySelectorAll('li:not(.toggle)')].map((li) => li.firstElementChild.textContent.split(' · ')[0]))
+      .toEqual(['Wolli Creek Station', 'International Airport Station', 'Domestic Airport Station', 'Mascot Station']);
+    expect(d.querySelector('[data-stops-toggle]').getAttribute('aria-expanded')).toBe('true');
+  });
+  it('one stop says "1 stop"; a ride with no stops between has no toggle', () => {
+    const one = { ...leg, stops: [leg.stops[0], leg.stops[1], leg.stops[3]] };
+    expect(render(legStopsHtml(one, 0, false)).querySelector('[data-stops-toggle]').textContent).toContain('1 stop');
+    const none = { ...leg, stops: [] };
+    expect(render(legStopsHtml(none, 0, false)).querySelector('[data-stops-toggle]')).toBeNull();
+  });
+});

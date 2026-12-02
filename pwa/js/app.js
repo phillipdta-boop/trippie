@@ -42,7 +42,7 @@ const ROUTES = [
   [/^#?\/?$/, 'home'],
   [/^#\/trip\/([^/]+)\/([^/]+)(?:\/(rail|bus|lightrail))?$/, 'trip', ['from', 'to', 'kind']],
   [/^#\/journey\/(.+)$/, 'journey', ['id']],
-  [/^#\/track\/(.+)\/(\d+)$/, 'track', ['id', 'leg']],
+  [/^#\/track\/([^/]+)(?:\/(\d+))?$/, 'track', ['id', 'leg']],
   [/^#\/departures\/([^/]+)$/, 'departures', ['stop']],
   [/^#\/edit(?:\/([^/]+))?$/, 'edit', ['id']],
   [/^#\/fare$/, 'fare'],

@@ -50,6 +50,35 @@ describe('normaliseJourney', () => {
   });
 });
 
+describe('stop names', () => {
+  const legWith = (stop) => ({ legs: [{ transportation: { product: { class: 1 }, disassembledName: 'T8' },
+    origin: { id: 'a', disassembledName: 'Wolli Creek Station', departureTimePlanned: '2026-12-03T00:00:00Z' },
+    destination: { id: 'b', disassembledName: 'Mascot Station', arrivalTimePlanned: '2026-12-03T00:06:00Z' },
+    stopSequence: [stop] }] });
+  it('a stop with no name of its own takes its station name (airport stations came out blank)', () => {
+    const j = normaliseJourney(legWith({ id: '2020101', name: '', parent: { id: '202010', name: 'Domestic Airport Station, Mascot', disassembledName: 'Domestic Airport Station' }, arrivalTimePlanned: '2026-12-03T00:03:00Z' }));
+    expect(j.legs[0].stops[0].name).toBe('Domestic Airport Station');
+  });
+  it('a name that is only a platform keeps the platform and takes the station name', () => {
+    const j = normaliseJourney(legWith({ id: '202091', disassembledName: 'Platform 2', parent: { name: 'International Airport Station, Mascot', disassembledName: 'International Airport Station' }, arrivalTimePlanned: '2026-12-03T00:04:00Z' }));
+    expect(j.legs[0].stops[0]).toMatchObject({ name: 'International Airport Station', platform: '2' });
+  });
+});
+
+describe('blank stop names from the planner (live: the airport stations come as ", Platform 1")', () => {
+  it('trips looks the stop up by id and uses its station name', async () => {
+    const raw = { journeys: [{ legs: [{ transportation: { product: { class: 1 }, disassembledName: 'T8' },
+      origin: { id: '2205111', disassembledName: 'Wolli Creek Station', departureTimePlanned: '2026-12-03T00:00:00Z' },
+      destination: { id: '2020111', disassembledName: 'Mascot Station', arrivalTimePlanned: '2026-12-03T00:06:00Z' },
+      stopSequence: [{ id: '2020101', disassembledName: ', Platform 1', arrivalTimePlanned: '2026-12-03T00:03:00Z' }] }] }] };
+    const found = { locations: [{ id: '202030', type: 'stop', coord: [-33.93, 151.16], isBest: true, modes: [1], disassembledName: 'International Airport Station', name: 'International Airport Station, Mascot' }] };
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => new Response(JSON.stringify(String(u).includes('stop_finder') ? found : raw)));
+    const out = await trips(new URL('https://x/api/trips?from=a&to=b'), env);
+    expect(out.journeys[0].legs[0].stops[0]).toMatchObject({ id: '2020101', name: 'International Airport Station', platform: '1' });
+    expect(spy.mock.calls.some(([u]) => String(u).includes('stop_finder') && String(u).includes('name_sf=2020101'))).toBe(true);
+  });
+});
+
 describe('journey ids', () => {
   it('two journeys that start on the same train but continue differently get different ids', () => {
     const raw = fx('trip.json').journeys[1];

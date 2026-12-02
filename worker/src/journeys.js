@@ -1,5 +1,5 @@
 import { tfnsw, sydneyDateTime, BadRequest } from './tfnsw.js';
-import { modeOf } from './stops.js';
+import { modeOf, normaliseStops } from './stops.js';
 
 const LIVE_TTL = 20;
 const PLATFORM_RE = /,\s*(?:Platform|Stand|Wharf|Bay)\s+([\w-]+)\s*$/i;
@@ -10,8 +10,18 @@ export function splitPlatform(label = '') {
   return m ? { name: label.slice(0, m.index), platform: m[1] } : { name: label, platform: null };
 }
 
+/** True for "", ", Platform 1", "Platform 2, " and the like: a label with no station name in it. */
+export const isBlankName = (n) => !String(n || '').replace(/(?:Platform|Stand|Wharf|Bay)\s+[\w-]+/gi, '').replace(/[\s,]+/g, '');
+
 function point(loc, which) {
-  const { name, platform } = splitPlatform(loc.disassembledName || loc.name || '');
+  let { name, platform } = splitPlatform(loc.disassembledName || loc.name || '');
+  // some stops (the airport stations) give only ", Platform 1" or no name at all: use their station's name
+  // here if the planner gives one, otherwise trips() looks the stop up (see fillBlankNames)
+  if (isBlankName(name)) {
+    platform = platform || name.match(/(?:Platform|Stand|Wharf|Bay)\s+([\w-]+)/i)?.[1] || null;
+    name = loc.parent?.disassembledName || String(loc.parent?.name || '').split(',')[0] || '';
+    if (isBlankName(name)) name = '';
+  }
   const useArr = which === 'arr' || (which === 'stop' && loc.arrivalTimePlanned);
   const planned = useArr ? loc.arrivalTimePlanned : loc.departureTimePlanned;
   const estimated = useArr ? loc.arrivalTimeEstimated : loc.departureTimeEstimated;
@@ -126,7 +136,23 @@ export async function trips(url, env) {
     type_origin: 'any', name_origin: from, type_destination: 'any', name_destination: to,
     calcNumberOfTrips: '8', TfNSWTR: 'true', ...exclusions(url),
   }, { ttl: LIVE_TTL });
-  return { journeys: (raw.journeys || []).filter((j) => j.legs?.length).slice(0, 8).map(normaliseJourney) };
+  const journeys = (raw.journeys || []).filter((j) => j.legs?.length).slice(0, 8).map(normaliseJourney);
+  await fillBlankNames(journeys, env);
+  return { journeys };
+}
+
+/** Stops the planner left nameless get their name from the stop finder (cached a day; a failed lookup leaves them). */
+async function fillBlankNames(journeys, env) {
+  const points = journeys.flatMap((j) => [j.depart, j.arrive, ...j.legs.flatMap((l) => [l.from, l.to, ...l.stops])]);
+  const ids = [...new Set(points.filter((p) => p.id && !p.name).map((p) => p.id))].slice(0, 10);
+  if (!ids.length) return;
+  const names = new Map(await Promise.all(ids.map(async (id) => {
+    try {
+      const raw = await tfnsw(env, '/v1/tp/stop_finder', { type_sf: 'any', name_sf: id, TfNSWSF: 'true' }, { ttl: 86400 });
+      return [id, normaliseStops(raw)[0]?.name.split(',')[0] || ''];
+    } catch { return [id, '']; }
+  })));
+  for (const p of points) if (!p.name && names.get(p.id)) p.name = names.get(p.id);
 }
 
 export async function departures(url, env) {

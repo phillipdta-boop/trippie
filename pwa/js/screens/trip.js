@@ -5,13 +5,14 @@ import { listTrips } from '../store.js';
 import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { modeNoun, tripModes, kindById } from '../modes.js';
-import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor } from '../components.js';
+import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor, legStopsHtml } from '../components.js';
 import { mergeJourneys, nextPageAt } from '../journeys.js';
 
 let stop = () => {};
 const back = (label = 'Back', href = '#/') => `<a class="back" href="${href}">‹ ${esc(label)}</a>`;
 const savedTripFor = (fromId, toId) => listTrips().find((t) => t.from.id === fromId && t.to.id === toId) || null;
 const TRACKABLE = new Set(['train', 'metro', 'bus', 'lightrail']);
+const canTrack = (j) => !j.cancelled && j.legs.some((l) => TRACKABLE.has(l.mode) && l.realtimeTripId);
 
 registerScreen('trip', {
   tab: 'home',
@@ -87,6 +88,7 @@ registerScreen('journey', {
     const to = cached.to || cached.journey.arrive.id;
     let journey = cached.journey;
     let alerts = [];
+    const open = new Set(); // rides whose in-between stops are shown
     const label = trip?.name || `${journey.depart.name} → ${journey.arrive.name}`;
 
     const draw = () => {
@@ -99,6 +101,7 @@ registerScreen('journey', {
           <div class="sub" style="font-size:14px;margin-top:4px">${j.durationMin} min · ${j.cancelled ? '<span class="late">Cancelled</span>' : `<span class="${d.tone}">${d.text}</span>`}${j.changes ? ` · ${j.changes} change${j.changes > 1 ? 's' : ''}` : ''}${f != null ? ` · ${money(f)}` : ''}</div></div>
         <div style="margin-top:12px">${banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, [j])))}</div>
         <div id="legs"></div>
+        ${canTrack(j) ? `<button class="btn primary block" id="track" style="margin-top:18px">Track this journey</button>` : ''}
         <button class="btn block" id="log" style="margin-top:18px">Log this trip${f != null ? ` · ${money(f)}` : ''}</button>`;
       wireBanners(el);
       if (bannerOpen) el.querySelector('[data-banner]')?.click();
@@ -109,23 +112,16 @@ registerScreen('journey', {
           legs.append(h(`<div class="walk">Walk ${mins} min to ${esc(leg.to.name)}${leg.to.platform ? `, ${leg.mode === 'bus' ? 'Stand' : 'Platform'} ${esc(leg.to.platform)}` : ''}</div>`));
           return;
         }
-        const color = linePill(leg.line, leg.mode).color;
-        const stops = leg.stops.length ? leg.stops : [leg.from, leg.to];
-        const word = leg.mode === 'bus' ? 'Stand' : 'Platform';
-        const sec = h(`<section class="leg">
+        legs.append(h(`<section class="leg">
           <div class="leg-head">${pill(leg.line, leg.mode)}<span>${leg.destination ? 'towards ' + esc(leg.destination) : esc(leg.lineName || '')}</span>${leg.cancelled ? '<span class="late">Cancelled</span>' : ''}</div>
-          <div class="stops" style="--lc:${color}"><ul>${stops.map((s, k) => {
-            const end = k === 0 || k === stops.length - 1;
-            const p = k === 0 ? leg.from.platform : k === stops.length - 1 ? leg.to.platform : null;
-            const t = s.estimated || s.planned;
-            const late = s.estimated && s.planned && Date.parse(s.estimated) - Date.parse(s.planned) >= 120000;
-            return `<li class="${end ? 'end' : ''}"><span>${esc(s.name)}${p ? ` · ${word} ${esc(p)}` : ''}</span><span class="num ${late ? 'late' : ''}">${clock(t)}</span></li>`;
-          }).join('')}</ul></div>
-          ${TRACKABLE.has(leg.mode) && leg.realtimeTripId && !leg.cancelled ? `<button class="btn primary block" data-track="${i}" style="margin-top:8px">Track this ${modeNoun(leg.mode)}</button>` : ''}
-        </section>`);
-        legs.append(sec);
+          ${legStopsHtml(leg, i, open.has(i))}
+        </section>`));
       });
-      legs.querySelectorAll('[data-track]').forEach((b) => { b.onclick = () => go(`#/track/${encodeURIComponent(j.id)}/${b.dataset.track}`); });
+      legs.querySelectorAll('[data-stops-toggle]').forEach((b) => {
+        b.onclick = () => { const i = Number(b.dataset.stopsToggle); if (open.has(i)) open.delete(i); else open.add(i); draw(); };
+      });
+      const trackBtn = el.querySelector('#track');
+      if (trackBtn) trackBtn.onclick = () => go('#/track/' + encodeURIComponent(j.id));
       el.querySelector('#log').onclick = () => openLogTrip({ journey: j, tripId: trip?.id || null, label });
     };
     draw();

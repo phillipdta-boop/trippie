@@ -147,6 +147,27 @@ export function departureRow(j, now = Date.now()) {
   </a>`);
 }
 
+/**
+ * A ride's stations for the journey screen: where you get on and off, with the stops between folded into
+ * a "3 stops" toggle (data-stops-toggle="i") unless expanded.
+ */
+export function legStopsHtml(leg, i, expanded) {
+  const word = leg.mode === 'bus' ? 'Stand' : 'Platform';
+  const all = leg.stops.length ? leg.stops : [leg.from, leg.to];
+  const between = all.slice(1, -1);
+  const row = (s, cls, platform) => {
+    const t = s.estimated || s.planned;
+    const late = s.estimated && s.planned && Date.parse(s.estimated) - Date.parse(s.planned) >= 120000;
+    return `<li class="${cls}"><span>${esc(s.name)}${platform ? ` · ${word} ${esc(platform)}` : ''}</span><span class="num ${late ? 'late' : ''}">${clock(t)}</span></li>`;
+  };
+  const toggle = between.length
+    ? `<li class="toggle"><button type="button" class="stops-toggle" data-stops-toggle="${i}" aria-expanded="${expanded}">${between.length} stop${between.length > 1 ? 's' : ''}<span aria-hidden="true">${expanded ? '▴' : '▾'}</span></button></li>`
+    : '';
+  return `<div class="stops" style="--lc:${linePill(leg.line, leg.mode).color}"><ul>
+    ${row(all[0], 'end', leg.from.platform)}${toggle}${expanded ? between.map((s) => row(s, 'mid')).join('') : ''}${row(all[all.length - 1], 'end', leg.to.platform)}
+  </ul></div>`;
+}
+
 export function journeyRow(j, now = Date.now()) {
   const f = fareFor(j);
   return h(`<a href="#/journey/${encodeURIComponent(j.id)}" class="${j.cancelled ? 'cancelled' : ''}">

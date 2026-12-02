@@ -1,7 +1,7 @@
 // Client for the Trippie relay. Never throws: returns { data, stale, error } and keeps the last good
 // response per URL, so screens can keep showing it (marked stale) when the network or TfNSW fails.
 const SS_PREFIX = 'trippie.last.';
-const TIMEOUT_MS = 10000; // the relay gives up on TfNSW after 8 s, so anything longer is the network
+const TIMEOUT_MS = 16000; // the relay gives up on TfNSW after 14 s, so anything longer is the network
 
 export function createApi({ baseUrl, token, fetch = globalThis.fetch.bind(globalThis) }) {
   const mem = new Map();
