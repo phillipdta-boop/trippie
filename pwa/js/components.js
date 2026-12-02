@@ -102,6 +102,37 @@ export function openLogTrip({ journey, tripId = null, label }) {
 }
 
 /** One journey row for lists. */
+const shortName = (n) => String(n || '').replace(/ (Station|Light Rail)$/i, '');
+
+/**
+ * Trip screen row, laid out like a departure board: a countdown block in the line's colour, where and when
+ * it leaves (and whether it's on time), then the destination, arrival time and line.
+ */
+export function departureRow(j, now = Date.now()) {
+  const ride = ridingLegs(j);
+  const first = ride[0];
+  const color = first ? linePill(first.line, first.mode).color : 'var(--surface-2)';
+  const c = countdown(departAt(j), now);
+  const count = c.value === 'Now' || c.value === 'Gone' ? 'Now'
+    : c.unit === 'min' ? `${esc(c.value)} <small>${c.value === '1' ? 'min' : 'mins'}</small>` : `${esc(c.value)} <small>${esc(c.unit)}</small>`;
+  const d = j.cancelled ? { tone: 'late', text: 'Cancelled' } : formatDelay(j.delayMin);
+  const plat = j.depart.platform ? ` ${ride[0]?.mode === 'bus' ? 'Stand' : 'Platform'} ${j.depart.platform}` : '';
+  const pills = [...new Map(ride.map((l) => [`${l.mode}|${l.line}`, l])).values()].map((l) => pill(l.line, l.mode)).join('');
+  return h(`<a class="drow${j.cancelled ? ' cancelled' : ''}" href="#/journey/${encodeURIComponent(j.id)}">
+    <div class="drow-count num" style="background:${color}">${count}</div>
+    <div class="drow-mid">
+      <div class="drow-where">${esc(shortName(j.depart.name) + plat)}</div>
+      <div class="drow-time num">${clock(departAt(j))}</div>
+      <div class="drow-status"><i class="dot ${d.tone}"></i><span class="${d.tone}">${esc(d.text)}</span></div>
+    </div>
+    <div class="drow-end">
+      <div class="drow-dest">${esc(shortName(j.arrive.name))}</div>
+      <div class="drow-arr num">${clock(j.arrive.estimated || j.arrive.planned)}</div>
+      <div class="drow-line">${j.changes ? `<span class="badge">${j.changes} change${j.changes > 1 ? 's' : ''}</span>` : ''}${pills}</div>
+    </div>
+  </a>`);
+}
+
 export function journeyRow(j, now = Date.now()) {
   const f = fareFor(j);
   return h(`<a href="#/journey/${encodeURIComponent(j.id)}" class="${j.cancelled ? 'cancelled' : ''}">

@@ -49,3 +49,43 @@ describe('tripRow (compact saved-trip banner on home)', async () => {
     expect(render(tripRow({ trip, journeys: [], alerts: [] })).textContent).toContain('No services');
   });
 });
+
+describe('departureRow (trip screen, TripView-style)', async () => {
+  const { departureRow } = await import('../js/components.js');
+  const NOW = Date.parse('2026-12-03T09:40:00+11:00');
+  const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
+  const leg = (line, mode = 'train') => ({ mode, line, from: { planned: at('09:42') }, to: { planned: at('09:46') }, path: [] });
+  const j = (over = {}) => ({
+    id: 'j1', changes: 0, delayMin: 0, cancelled: false,
+    depart: { id: 'A', name: 'Town Hall Station', planned: at('09:42'), estimated: at('09:42'), platform: '2' },
+    arrive: { id: 'B', name: 'Central Station', planned: at('09:46'), estimated: null },
+    legs: [leg('T9')], ...over,
+  });
+  it('countdown block in the line colour, then where and when it leaves, then destination, arrival and line', () => {
+    const row = departureRow(j(), NOW);
+    expect(row.getAttribute('href')).toBe('#/journey/j1');
+    const count = row.querySelector('.drow-count');
+    expect(count.textContent.replace(/\s+/g, ' ').trim()).toBe('2 mins');
+    expect(count.style.background).not.toBe('');
+    expect(row.querySelector('.drow-where').textContent).toBe('Town Hall Platform 2');
+    expect(row.querySelector('.drow-time').textContent).toMatch(/9:42/);
+    expect(row.querySelector('.drow-status').textContent).toContain('On time');
+    expect(row.querySelector('.drow-dest').textContent).toBe('Central');
+    expect(row.querySelector('.drow-arr').textContent).toMatch(/9:46/);
+    expect(row.querySelector('.drow-line').textContent).toContain('T9');
+  });
+  it('"Now" when it is leaving, and "1 min" singular', () => {
+    expect(departureRow(j({ depart: { ...j().depart, estimated: at('09:40') } }), NOW).querySelector('.drow-count').textContent.trim()).toBe('Now');
+    expect(departureRow(j({ depart: { ...j().depart, estimated: at('09:41') } }), NOW).querySelector('.drow-count').textContent.replace(/\s+/g, ' ').trim()).toBe('1 min');
+  });
+  it('a journey with a change shows both lines and the change count', () => {
+    const row = departureRow(j({ changes: 1, legs: [leg('T9'), leg('T1')] }), NOW);
+    expect([...row.querySelectorAll('.drow-line .pill')].map((p) => p.textContent)).toEqual(['T9', 'T1']);
+    expect(row.textContent).toContain('1 change');
+  });
+  it('cancelled services are marked', () => {
+    const row = departureRow(j({ cancelled: true }), NOW);
+    expect(row.classList.contains('cancelled')).toBe(true);
+    expect(row.querySelector('.drow-status').textContent).toContain('Cancelled');
+  });
+});

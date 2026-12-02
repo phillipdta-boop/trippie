@@ -3,13 +3,15 @@ export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const SYDNEY = [-33.8688, 151.2093];
 
 const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-const CARTO = OSM + ' © <a href="https://carto.com/attributions">CARTO</a>';
+// Esri's grey canvas maps need no key (CARTO's do now). Their detail stops at zoom 16, so Leaflet enlarges past it.
+const CANVAS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+const ESRI_CANVAS = 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors';
 /** Map looks. "auto" is the standard map, darkened when the phone is in dark mode. */
 export const MAP_STYLES = [
   { id: 'auto', label: 'Default', url: OSM_TILES, attribution: OSM, maxZoom: 19, themed: true },
   { id: 'streets', label: 'Streets', url: OSM_TILES, attribution: OSM, maxZoom: 19 },
-  { id: 'light', label: 'Light', url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', attribution: CARTO, maxZoom: 20 },
-  { id: 'dark', label: 'Dark', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attribution: CARTO, maxZoom: 20 },
+  { id: 'light', label: 'Light', url: CANVAS + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: CANVAS + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', attribution: ESRI_CANVAS, maxZoom: 19, maxNativeZoom: 16 },
+  { id: 'dark', label: 'Dark', url: CANVAS + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: CANVAS + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', attribution: ESRI_CANVAS, maxZoom: 19, maxNativeZoom: 16 },
   { id: 'satellite', label: 'Satellite', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Imagery © Esri, Maxar, Earthstar Geographics', maxZoom: 19 },
   { id: 'transit', label: 'Transit', url: 'https://tileserver.memomaps.de/tilegen/{z}/{x}/{y}.png', attribution: OSM + ' · map <a href="https://memomaps.de/">memomaps.de</a>', maxZoom: 18 },
 ];
@@ -25,10 +27,12 @@ export function createMap(el, { center = SYDNEY, zoom = 12 } = {}) {
   const L = window.L;
   const map = L.map(el, { zoomControl: false, attributionControl: false }).setView(center, zoom);
   L.control.attribution({ position: 'topright', prefix: false }).addTo(map);
-  let layer = null;
+  let layers = [];
   map.setStyle = (style) => {
-    layer?.remove();
-    layer = L.tileLayer(style.url, { maxZoom: style.maxZoom, attribution: style.attribution }).addTo(map);
+    layers.forEach((l) => l.remove());
+    const opts = { maxZoom: style.maxZoom, maxNativeZoom: style.maxNativeZoom || style.maxZoom };
+    layers = [L.tileLayer(style.url, { ...opts, attribution: style.attribution }).addTo(map)];
+    if (style.labels) layers.push(L.tileLayer(style.labels, opts).addTo(map));
     el.classList.toggle('map-themed', !!style.themed);
   };
   map.setStyle(getMapStyle());

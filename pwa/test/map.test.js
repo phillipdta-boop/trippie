@@ -21,3 +21,15 @@ describe('map styles', () => {
     expect(getMapStyle().id).toBe('auto');
   });
 });
+
+describe('map styles need no API key', () => {
+  it('Light and Dark use Esri canvas tiles with a labels layer (CARTO now serves "API key required" tiles)', () => {
+    for (const s of MAP_STYLES) expect(s.url).not.toContain('cartocdn');
+    for (const id of ['light', 'dark']) {
+      const s = MAP_STYLES.find((x) => x.id === id);
+      expect(s.url).toContain('arcgisonline.com');
+      expect(s.labels).toContain('Reference');
+      expect(s.maxNativeZoom).toBe(16);
+    }
+  });
+});

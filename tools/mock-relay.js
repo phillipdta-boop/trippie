@@ -24,9 +24,9 @@ const STAND = { id: '213511', name: 'Strathfield Station, Stand A', lat: -33.872
 
 const iso = (t) => new Date(t).toISOString().replace('.000Z', 'Z');
 const findStation = (id) => LINE.findIndex((s) => s.id === id);
-const services = () => {
-  // a service leaves Strathfield every 7 minutes; minute offsets from "now"
-  const base = Math.floor(Date.now() / (7 * MIN)) * 7 * MIN;
+const services = (from = Date.now()) => {
+  // a service leaves Strathfield every 7 minutes; minute offsets from "from" (now unless the app asked for later)
+  const base = Math.floor(from / (7 * MIN)) * 7 * MIN;
   return Array.from({ length: 8 }, (_, k) => {
     const start = base + (k - 1) * 7 * MIN;
     return { start, delay: k % 3 === 1 ? 2 : 0, cancelled: k === 3, tripId: `MOCK.${start / MIN}.T1` };
@@ -72,9 +72,22 @@ function tripResponse(params) {
   if (a < 0) a = 0;
   if (b < 0) b = LINE.length - 1;
   if (a === b) return { journeys: [] };
-  const now = Date.now();
-  return { journeys: services().map((svc) => ({ legs: [leg(svc, a, b)], fare }))
+  const now = askedTime(params) ?? Date.now();
+  return { journeys: services(now).map((svc) => ({ legs: [leg(svc, a, b)], fare }))
     .filter((j) => Date.parse(j.legs[0].origin.departureTimePlanned) > now - 2 * MIN).slice(0, 6) };
+}
+
+// itdDate=YYYYMMDD itdTime=HHMM are Sydney wall-clock time; find the instant that shows that time in Sydney
+function askedTime(params) {
+  const d = params.get('itdDate'), t = params.get('itdTime');
+  if (!d || !t) return null;
+  const wall = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +t.slice(0, 2), +t.slice(2, 4));
+  const fmt = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
+  for (const h of [10, 11]) {
+    const guess = wall - h * 3600000;
+    if (fmt.format(guess).replace(':', '') === t) return Math.abs(guess - Date.now()) < 120000 ? null : guess;
+  }
+  return null;
 }
 
 function stopFinder(q) {

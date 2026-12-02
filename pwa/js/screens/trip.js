@@ -5,7 +5,8 @@ import { listTrips } from '../store.js';
 import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { modeNoun, tripModes } from '../modes.js';
-import { pill, journeyRow, banner, wireBanners, openLogTrip, fareFor } from '../components.js';
+import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor } from '../components.js';
+import { mergeJourneys, nextPageAt } from '../journeys.js';
 
 let stop = () => {};
 const back = (label = 'Back', href = '#/') => `<a class="back" href="${href}">‹ ${esc(label)}</a>`;
@@ -18,20 +19,59 @@ registerScreen('trip', {
     const saved = savedTripFor(from, to);
     el.append(h(`<div>${back('Trips')}<div style="display:flex;align-items:baseline;gap:10px"><h1 class="title" id="ttl" style="flex:1">${esc(saved?.name || 'Journeys')}</h1>${saved ? `<a class="sub" href="#/edit/${encodeURIComponent(saved.id)}">Edit</a>` : ''}</div><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
     let alerts = [];
+    let list = [];
+    let loadingMore = false;
+    let exhausted = false;
+    let gone = false;
+    const listEl = el.querySelector('#list');
+    const footer = h('<div class="jlist-foot muted" aria-live="polite"></div>');
+    const draw = () => {
+      if (!list.length) return;
+      list = mergeJourneys(list, []);
+      listEl.replaceChildren(...list.map((j) => departureRow(j)), footer);
+    };
+    const remember = (js) => js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
+
+    // first page: refreshed every 30 s (live delays); later pages are added as you scroll
     const load = async (alive) => {
       const [r, a] = await Promise.all([api.get('/api/trips', { from, to, modes: tripModes(saved) }), alerts.length ? null : api.get('/api/alerts')]);
       if (!alive()) return;
       if (a) alerts = a.data?.alerts || [];
       const js = r.data?.journeys || [];
-      const list = el.querySelector('#list');
-      if (!js.length) { list.innerHTML = `<p class="muted">${r.error ? `Can’t load live times (${esc(r.error)}).` : 'No services found right now.'}</p>`; return; }
-      el.querySelector('#sub').innerHTML = `${esc(js[0].depart.name)} → ${esc(js[0].arrive.name)}${r.stale ? ' <span class="stale">· not updated</span>' : ''}`;
-      el.querySelector('#bn').innerHTML = banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, js)));
+      if (!js.length && !list.length) { listEl.innerHTML = `<p class="muted">${r.error ? `Can’t load live times (${esc(r.error)}).` : 'No services found right now.'}</p>`; return; }
+      if (js.length) el.querySelector('#sub').innerHTML = `${esc(js[0].depart.name)} → ${esc(js[0].arrive.name)}${r.stale ? ' <span class="stale">· not updated</span>' : ''}`;
+      el.querySelector('#bn').innerHTML = banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, js.length ? js : list)));
       wireBanners(el.querySelector('#bn'));
-      js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
-      list.replaceChildren(...js.map((j) => journeyRow(j)));
+      remember(js);
+      list = mergeJourneys(list, js);
+      draw();
+      requestAnimationFrame(maybeMore);
     };
-    stop = startPolling(load, 30000);
+    const loadMore = async () => {
+      const at = nextPageAt(list);
+      if (loadingMore || exhausted || !at) return;
+      loadingMore = true;
+      footer.textContent = 'Loading more…';
+      const r = await api.get('/api/trips', { from, to, modes: tripModes(saved), at });
+      loadingMore = false;
+      if (gone) return;
+      const js = r.data?.journeys || [];
+      const before = list.length;
+      remember(js);
+      list = mergeJourneys(list, js);
+      if (r.error && !js.length) { footer.textContent = 'Couldn’t load more. Scroll to try again.'; return; }
+      if (list.length === before) { exhausted = true; footer.textContent = 'No more services found.'; return; }
+      footer.textContent = '';
+      draw();
+      requestAnimationFrame(maybeMore); // still near the bottom (short list, tall screen): keep going
+    };
+    // load the next page when you scroll within ~2 screens' worth of rows of the bottom
+    const view = document.getElementById('view');
+    const maybeMore = () => { if (!gone && list.length && view.scrollHeight - view.scrollTop - view.clientHeight < 500) loadMore(); };
+    view.addEventListener('scroll', maybeMore, { passive: true });
+    const stopPoll = startPolling(load, 30000);
+    const tick = setInterval(() => { if (!document.hidden) draw(); }, 15000);
+    stop = () => { gone = true; stopPoll(); clearInterval(tick); view.removeEventListener('scroll', maybeMore); };
   },
   destroy() { stop(); },
 });

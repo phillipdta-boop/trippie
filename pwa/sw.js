@@ -1,10 +1,10 @@
 // Trippie service worker: keeps the app itself available offline. Live data is never cached here
 // (the relay is on another origin; requests to it pass straight through).
-const VERSION = '1796224683811';
+const VERSION = '1796225648071';
 const CACHE = 'trippie-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/core.js', './js/api.js', './js/ui.js', './js/store.js', './js/format.js',
-  './js/alerts.js', './js/fares.js', './js/geo.js', './js/network.js', './js/voice.js', './js/voice-ui.js', './js/map.js', './js/components.js', './js/modes.js', './js/eta.js', './js/opal.js', './data/network.json',
+  './js/alerts.js', './js/fares.js', './js/geo.js', './js/network.js', './js/voice.js', './js/voice-ui.js', './js/map.js', './js/components.js', './js/modes.js', './js/eta.js', './js/opal.js', './js/journeys.js', './data/network.json',
   './js/screens/home.js', './js/screens/edit.js', './js/screens/trip.js', './js/screens/track.js',
   './js/screens/fare.js', './js/screens/settings.js',
   './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css',
