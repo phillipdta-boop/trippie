@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nearestStation, lineLabel } from '../js/network.js';
+import { nearestStation, lineLabel, openingStations } from '../js/network.js';
 
 const stations = [
   { id: 'a', name: 'Strathfield', lat: -33.8717, lon: 151.0942, lines: ['T1'] },
@@ -20,5 +20,17 @@ describe('network', () => {
     expect(lineLabel('T1_1a')).toBe('T1');
     expect(lineLabel('M1')).toBe('M1');
     expect(lineLabel('SMNW_M1')).toBe('M1');
+  });
+});
+
+describe('openingStations: the map opens on Sydney, not the intercity ends', () => {
+  const st = (name, lines) => ({ name, lines, lat: 0, lon: 0 });
+  it('keeps stations on a T or M line', () => {
+    const list = [st('Central', ['BMT', 'T1']), st('Bathurst', ['BMT']), st('Tallawong', ['M1']), st('Newcastle', ['CCN'])];
+    expect(openingStations(list).map((s) => s.name)).toEqual(['Central', 'Tallawong']);
+  });
+  it('falls back to every station when none are on a T or M line', () => {
+    const list = [st('Bathurst', ['BMT'])];
+    expect(openingStations(list)).toEqual(list);
   });
 });

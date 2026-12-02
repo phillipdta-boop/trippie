@@ -44,7 +44,14 @@ export async function openNetworkPicker({ onPick, roles = ['from', 'to'] }) {
       return div;
     });
   }
-  if (data.stations.length) map.fitBounds(data.stations.map((s) => [s.lat, s.lon]), { padding: [20, 20] });
+  const start = openingStations(data.stations);
+  if (start.length) map.fitBounds(start.map((s) => [s.lat, s.lon]), { padding: [20, 20] });
+}
+
+/** Stations the map first zooms to: those on Sydney Trains (T) or Metro (M) lines, or all if there are none. */
+export function openingStations(stations) {
+  const metro = stations.filter((s) => s.lines.some((l) => /^[TM]\d/.test(l)));
+  return metro.length ? metro : stations;
 }
 
 /** GTFS route names like "T1_1a" or "SMNW_M1" → "T1" / "M1"; anything else unchanged. */

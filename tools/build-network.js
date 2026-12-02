@@ -13,6 +13,8 @@ const FEEDS = [
 ];
 const NEEDED = ['routes.txt', 'trips.txt', 'shapes.txt', 'stops.txt'];
 const LINE_COLORS = { T1: '#F99D1C', T2: '#0098CD', T3: '#F37021', T4: '#005AA3', T5: '#C4258F', T6: '#7C3E21', T7: '#6F818E', T8: '#00954C', T9: '#D11F2F', M1: '#168388' };
+// NSW TrainLink regional routes (to Brisbane, Melbourne, Perth…) and non-passenger RTTA shapes would zoom the map out to all of Australia
+const SKIP_LINES = new Set(['NRC', 'NRW', 'STH', 'WST', 'RTTA_DEF', 'RTTA_REV']);
 const STATION_NEAR_LINE_M = 150;
 const SIMPLIFY_M = 15;
 const SHAPES_PER_LINE = 4;
@@ -84,6 +86,7 @@ for (const feed of FEEDS) {
     const route = shapeRoute.get(id);
     if (!route) continue;
     const label = lineLabel(route.route_short_name || route.route_id);
+    if (SKIP_LINES.has(label)) continue;
     const coords = pts.sort((a, b) => a[0] - b[0]).map(([, la, lo]) => [la, lo]);
     if (!byLabel.has(label)) byLabel.set(label, { color: route.route_color ? '#' + route.route_color : null, shapes: [] });
     byLabel.get(label).shapes.push(coords);
