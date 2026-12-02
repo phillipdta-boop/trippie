@@ -38,4 +38,25 @@ describe('api', () => {
     const api2 = createApi({ baseUrl: 'https://r', token: 't', fetch: () => Promise.reject(new TypeError('x')) });
     expect((await api2.get('/api/y')).data).toEqual({ n: 2 });
   });
+  it('a request that hangs gives up after 10 s and keeps last good data', async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+      const fetch = vi.fn().mockReturnValueOnce(ok({ n: 1 })).mockImplementation(hang);
+      const api = createApi({ baseUrl: 'https://relay.test', token: 't', fetch });
+      await api.get('/api/z');
+      const p = api.get('/api/z');
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(await p).toEqual({ data: { n: 1 }, stale: true, error: 'timeout' });
+    } finally { vi.useRealTimers(); }
+  });
+  it('a second call for the same URL while one is pending shares it (no pile-up)', async () => {
+    let release;
+    const fetch = vi.fn(() => new Promise((r) => { release = () => r(new Response('{"n":3}', { status: 200 })); }));
+    const api = createApi({ baseUrl: 'https://relay.test', token: 't', fetch });
+    const a = api.get('/api/q'), b = api.get('/api/q');
+    release();
+    expect(await a).toEqual(await b);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });

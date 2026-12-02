@@ -29,7 +29,7 @@ registerScreen('home', {
       const r = await api.get('/api/stops', { q: text });
       if (q.value.trim() !== text) return;
       res.replaceChildren(...(r.data?.stops || []).map((s) => {
-        const li = h(`<li><button><span>${esc(s.name)}</span><span class="muted">${s.modes.filter((m) => m !== 'other').join(', ')}</span></button></li>`);
+        const li = h(`<li><button><span>${esc(s.name)}</span><span class="muted">${esc(s.modes.filter((m) => m !== 'other').join(', '))}</span></button></li>`);
         li.querySelector('button').onclick = () => go('#/departures/' + encodeURIComponent(s.id));
         return li;
       }));
@@ -87,15 +87,17 @@ registerScreen('home', {
       }
     };
 
-    const load = async (t) => {
+    const load = async (t, alive) => {
       const r = await api.get('/api/trips', { from: t.from.id, to: t.to.id });
+      if (!alive()) return;
       Object.assign(state.get(t.id), { journeys: r.data?.journeys || [], stale: r.stale, error: r.error });
       draw(t.id);
     };
     trips.forEach((t) => draw(t.id));
-    const stopTrips = startPolling(() => trips.forEach(load), 30000);
-    const stopAlerts = startPolling(async () => {
+    const stopTrips = startPolling((alive) => trips.forEach((t) => load(t, alive)), 30000);
+    const stopAlerts = startPolling(async (alive) => {
       const r = await api.get('/api/alerts');
+      if (!alive()) return;
       alerts = r.data?.alerts || [];
       trips.forEach((t) => draw(t.id));
     }, 60000);

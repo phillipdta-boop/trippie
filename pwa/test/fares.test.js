@@ -22,25 +22,33 @@ describe('caps', () => {
     expect(charged([log('2026-11-30 08:00'), log('2026-11-30 17:30')])).toEqual([4.2, 4.2]);
   });
   it('daily cap limits same-day trips (Mon–Thu)', () => {
-    const c = charged([1, 2, 3, 4, 5].map((h) => log(`2026-11-30 0${h}:00`)));
+    const c = charged([1, 2, 3, 4, 5].map((h) => log(`2026-11-30 ${10 + h}:00`)));
     expect(sum(c)).toBe(19.3);
     expect(c[4]).toBeCloseTo(2.5, 2);
   });
   it('Friday to Sunday use the weekend cap', () => {
-    expect(sum(charged([1, 2, 3].map((h) => log(`2026-12-04 0${h}:00`))))).toBe(9.65);
-    expect(sum(charged([1, 2, 3].map((h) => log(`2026-12-06 0${h}:00`))))).toBe(9.65);
+    expect(sum(charged([1, 2, 3].map((h) => log(`2026-12-04 ${10 + h}:00`))))).toBe(9.65);
+    expect(sum(charged([1, 2, 3].map((h) => log(`2026-12-06 ${10 + h}:00`))))).toBe(9.65);
   });
   it('public holidays use the weekend cap', () => {
-    expect(sum(charged([1, 2, 3].map((h) => log(`2026-12-28 0${h}:00`))))).toBe(9.65);
+    expect(sum(charged([1, 2, 3].map((h) => log(`2026-12-28 ${10 + h}:00`))))).toBe(9.65);
   });
-  it('weekly cap spans Mon–Sun and resets Monday (Sydney time)', () => {
-    const week = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'].flatMap((d) => [1, 2, 3, 4, 5].map((h) => log(`${d} 0${h}:00`)));
+  it('weekly cap spans the Opal week and resets at 4 am Monday (Sydney time)', () => {
+    const week = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'].flatMap((d) => [1, 2, 3, 4, 5].map((h) => log(`${d} ${10 + h}:00`)));
     const lateSunday = log('2026-12-06 23:30');
-    const earlyMonday = log('2026-12-07 00:30');
-    const c = charged([...week, lateSunday, earlyMonday]);
+    const earlyMonday = log('2026-12-07 03:59');
+    const mondayMorning = log('2026-12-07 04:00');
+    const c = charged([...week, lateSunday, earlyMonday, mondayMorning]);
     expect(sum(c.slice(0, -1))).toBe(50);
-    expect(c[c.length - 2]).toBe(0);   // 11:30 pm Sunday is still the capped week
-    expect(c[c.length - 1]).toBe(4.2); // 12:30 am Monday starts a new week
+    expect(c[c.length - 3]).toBe(0);   // 11:30 pm Sunday is still the capped week
+    expect(c[c.length - 2]).toBe(0);   // 3:59 am Monday is still Sunday's travel day
+    expect(c[c.length - 1]).toBe(4.2); // 4:00 am Monday starts a new week
+  });
+  it('Opal travel day runs 4 am to 3:59 am', () => {
+    // Thu 8 pm, Fri 2 am, Fri 3:59 am are all Thursday's travel day: daily cap 19.30, not Friday's 9.65
+    expect(charged([log('2026-12-03 20:00', 8), log('2026-12-04 02:00', 8), log('2026-12-04 03:59', 8)])).toEqual([8, 8, 3.3]);
+    // Fri 8 pm + Sat 2 am are both Friday: one weekend cap of 9.65, not two
+    expect(charged([log('2026-12-04 20:00', 8), log('2026-12-05 02:00', 8)])).toEqual([8, 1.65]);
   });
   it('unsorted logs are processed chronologically, original order kept', () => {
     const a = log('2026-11-30 09:00'), b = log('2026-11-30 08:00');
@@ -53,7 +61,7 @@ describe('fareStats', () => {
   const now = Date.parse(syd('2026-12-03 12:00'));
   it('fareStats week and month totals use charged amounts', () => {
     const logs = [
-      ...[1, 2, 3, 4, 5].map((h) => log(`2026-12-01 0${h}:00`)),  // capped at 19.30
+      ...[1, 2, 3, 4, 5].map((h) => log(`2026-12-01 ${10 + h}:00`)), // capped at 19.30
       log('2026-12-02 08:00', 3.0, { tripId: 't2', label: 'Gym' }),
       log('2026-11-29 08:00', 4.2),                                 // previous week, previous month
     ];

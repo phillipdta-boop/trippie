@@ -51,7 +51,7 @@ registerScreen('track', {
     }
     for (const s of stops) {
       L.circleMarker([s.lat, s.lon], { radius: sameStop(s.id, leg.to.id) || sameStop(s.id, leg.from.id) ? 7 : 5, color, weight: 3, fillColor: '#fff', fillOpacity: 1 })
-        .addTo(map).bindTooltip(s.name);
+        .addTo(map).bindTooltip(esc(s.name));
     }
     const stopFrac = stops.map((s) => ({ s, snap: path.length > 1 ? snapToLine([s.lat, s.lon], path) : null }));
 
@@ -82,8 +82,9 @@ registerScreen('track', {
       return (lenCache = m);
     };
 
-    const poll = async () => {
+    const poll = async (alive) => {
       const r = await api.get('/api/vehicle', { mode: leg.mode, tripId: leg.realtimeTripId });
+      if (!alive()) return;
       const v = r.data?.vehicle;
       const st = (r.data?.stopTimes || []).find((x) => sameStop(x.stopId, leg.to.id));
       const arrive = st?.time || leg.to.estimated || leg.to.planned;

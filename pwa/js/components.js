@@ -37,8 +37,8 @@ export function banner(alerts) {
   if (!alerts?.length) return '';
   const top = alerts[0];
   const more = alerts.length > 1 ? ` <span class="more">+${alerts.length - 1} more</span>` : '';
-  const body = alerts.map((a) => `<h4>${esc(a.title)}</h4>${esc(a.text)}${a.url ? `<br><a href="${esc(a.url)}" target="_blank" rel="noopener">More details</a>` : ''}`).join('');
-  return `<button class="banner" data-sev="${top.severity}" aria-expanded="false" data-banner>⚠ ${esc(top.title)}${more}</button><div class="banner-body" hidden>${body}</div>`;
+  const body = alerts.map((a) => `<h4>${esc(a.title)}</h4>${esc(a.text)}${/^https?:\/\//i.test(a.url || '') ? `<br><a href="${esc(a.url)}" target="_blank" rel="noopener">More details</a>` : ''}`).join('');
+  return `<button class="banner" data-sev="${esc(top.severity)}" aria-expanded="false" data-banner>⚠ ${esc(top.title)}${more}</button><div class="banner-body" hidden>${body}</div>`;
 }
 /** Wire up banner toggles inside a container (call after inserting banner html). */
 export function wireBanners(root) {

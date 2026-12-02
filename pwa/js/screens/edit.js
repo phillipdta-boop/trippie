@@ -52,7 +52,7 @@ registerScreen('edit', {
     const showResults = (key, list, emptyText) => {
       const ul = el.querySelector(`[data-results="${key}"]`);
       ul.replaceChildren(...list.map((s) => {
-        const li = h(`<li><button type="button"><span>${esc(s.name)}</span><span class="muted">${s.modes.filter((m) => m !== 'other').join(', ')}</span></button></li>`);
+        const li = h(`<li><button type="button"><span>${esc(s.name)}</span><span class="muted">${esc(s.modes.filter((m) => m !== 'other').join(', '))}</span></button></li>`);
         li.querySelector('button').onclick = () => setStop(key, s);
         return li;
       }));

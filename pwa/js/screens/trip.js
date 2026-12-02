@@ -17,8 +17,9 @@ registerScreen('trip', {
     const saved = savedTripFor(from, to);
     el.append(h(`<div>${back('Trips')}<h1 class="title" id="ttl">${esc(saved?.name || 'Journeys')}</h1><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
     let alerts = [];
-    const load = async () => {
+    const load = async (alive) => {
       const [r, a] = await Promise.all([api.get('/api/trips', { from, to }), alerts.length ? null : api.get('/api/alerts')]);
+      if (!alive()) return;
       if (a) alerts = a.data?.alerts || [];
       const js = r.data?.journeys || [];
       const list = el.querySelector('#list');
@@ -86,8 +87,9 @@ registerScreen('journey', {
       el.querySelector('#log').onclick = () => openLogTrip({ journey: j, tripId: trip?.id || null, label });
     };
     draw();
-    stop = startPolling(async () => {
+    stop = startPolling(async (alive) => {
       const [r, a] = await Promise.all([api.get('/api/trips', { from, to, at: journey.depart.planned }), api.get('/api/alerts')]);
+      if (!alive()) return;
       alerts = a.data?.alerts || alerts;
       const fresh = (r.data?.journeys || []).find((x) => x.id === journey.id);
       if (fresh) { journey = fresh; journeyCache.set(fresh.id, { ...cached, journey: fresh }); }
@@ -101,8 +103,9 @@ registerScreen('departures', {
   tab: 'home',
   render(el, { stop: stopId }) {
     el.append(h(`<div>${back('Trips')}<h1 class="title" id="ttl">Departures</h1><div class="sub" id="sub"></div><div class="jlist" id="list"><p class="muted">Loading…</p></div></div>`));
-    const load = async () => {
+    const load = async (alive) => {
       const r = await api.get('/api/departures', { stop: stopId });
+      if (!alive()) return;
       const ds = r.data?.departures || [];
       const list = el.querySelector('#list');
       if (r.stale) el.querySelector('#sub').innerHTML = '<span class="stale">Not updated</span>';

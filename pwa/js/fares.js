@@ -43,8 +43,11 @@ export const deleteLog = (id) => localStorage.setItem(LOG_KEY, JSON.stringify(li
 
 /* ---------- Sydney calendar ---------- */
 const PARTS = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+// Opal's travel day runs 4:00 am to 3:59 am Sydney time (weeks roll over at 4 am Monday),
+// so shift the instant back 4 hours before reading the calendar date.
+const TRAVEL_DAY_SHIFT_MS = 4 * 3600 * 1000;
 function sydDay(t) {
-  const p = Object.fromEntries(PARTS.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(PARTS.formatToParts(new Date(new Date(t).getTime() - TRAVEL_DAY_SHIFT_MS)).map((x) => [x.type, x.value]));
   const key = `${p.year}-${p.month}-${p.day}`;
   const dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday); // 0 = Monday
   // Monday of this week, computed on the calendar date (no time zone involved)
