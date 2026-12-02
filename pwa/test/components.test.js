@@ -137,3 +137,16 @@ describe('legStopsHtml: a ride shows where you get on and off; the stops between
     expect(render(legStopsHtml(none, 0, false)).querySelector('[data-stops-toggle]')).toBeNull();
   });
 });
+
+describe('departureRow: a quick change the planner left out is flagged', async () => {
+  const { departureRow } = await import('../js/components.js');
+  const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
+  const leg = (line, a, b) => ({ mode: 'train', line, from: { planned: at(a) }, to: { planned: at(b) }, path: [] });
+  const j = { id: 'j', changes: 1, delayMin: 0, cancelled: false,
+    depart: { id: 'A', name: 'Leppington Station', planned: at('10:03') }, arrive: { id: 'B', name: 'Central Station', planned: at('10:54') },
+    legs: [leg('T2', '10:03', '10:13'), leg('T8', '10:14', '10:54')], gaps: [{ at: 'Glenfield Station', min: 1, tight: true, missed: false }] };
+  it('"1 min change" on a tight journey, nothing on others', () => {
+    expect(departureRow({ ...j, tight: true }, Date.parse(at('09:50'))).querySelector('.drow-tight').textContent).toBe('1 min change');
+    expect(departureRow(j, Date.parse(at('09:50'))).querySelector('.drow-tight')).toBeNull();
+  });
+});

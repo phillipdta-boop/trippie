@@ -142,7 +142,7 @@ export function departureRow(j, now = Date.now()) {
     <div class="drow-end">
       <div class="drow-dest">${esc(shortName(j.arrive.name))}</div>
       <div class="drow-arr num">${clock(j.arrive.estimated || j.arrive.planned)}</div>
-      <div class="drow-line"><span class="drow-dur">${tripLength(j)}</span>${pills}</div>
+      <div class="drow-line"><span class="drow-dur">${tripLength(j)}</span>${pills}</div>${j.tight ? `<div class="drow-tight">${Math.min(...j.gaps.filter((g) => g.tight).map((g) => g.min))} min change</div>` : ''}
     </div>
   </a>`);
 }

@@ -1,17 +1,25 @@
 // Journeys between two stops, one journey's detail, and a stop's departures board.
 import { api, registerScreen, startPolling, journeyCache, go } from '../core.js';
-import { esc, h } from '../ui.js';
+import { esc, h, toast } from '../ui.js';
 import { listTrips } from '../store.js';
 import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { modeNoun, tripModes, kindById } from '../modes.js';
 import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor, legStopsHtml } from '../components.js';
 import { mergeJourneys, nextPageAt } from '../journeys.js';
+import { servicesFor, mergeServices, withChoices, stepPick, tightenAll } from '../connections.js';
 
 let stop = () => {};
 const back = (label = 'Back', href = '#/') => `<a class="back" href="${href}">‹ ${esc(label)}</a>`;
 const savedTripFor = (fromId, toId) => listTrips().find((t) => t.from.id === fromId && t.to.id === toId) || null;
 const TRACKABLE = new Set(['train', 'metro', 'bus', 'lightrail']);
+const isRide = (l) => l.mode !== 'walk';
+const pairKey = (l) => `${l.mode}|${l.from.name}|${l.to.name}`;
+/** Direct services between one ride's two stations, from the planner, leaving from about `atMs`. */
+async function fetchServices(leg, atMs) {
+  const r = await api.get('/api/trips', { from: leg.from.id, to: leg.to.id, modes: leg.mode, at: new Date(atMs).toISOString() });
+  return servicesFor(r.data, leg);
+}
 const canTrack = (j) => !j.cancelled && j.legs.some((l) => TRACKABLE.has(l.mode) && l.realtimeTripId);
 
 registerScreen('trip', {
@@ -34,6 +42,48 @@ registerScreen('trip', {
     };
     const remember = (js) => js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
 
+    // The planner keeps a minimum change time, so it skips quick cross-platform changes. For each change
+    // station, look up the onward services and add the journey that makes the earliest one (marked).
+    const pairs = new Map(); // pairKey → { services, at }
+    let tightening = false;
+    const tighten = async (refresh) => {
+      if (tightening || gone) return;
+      tightening = true;
+      try {
+        const need = new Map();
+        for (const j of list) {
+          if (j.tight) continue;
+          for (const l of j.legs.filter(isRide).slice(1)) {
+            const t = Date.parse(l.from.planned);
+            const n = need.get(pairKey(l));
+            need.set(pairKey(l), { leg: n?.leg || l, min: Math.min(n?.min ?? t, t), max: Math.max(n?.max ?? t, t) });
+          }
+        }
+        await Promise.all([...need].map(async ([k, { leg, min, max }]) => {
+          const have = pairs.get(k);
+          const stale = !have || (refresh && Date.now() - have.at > 60000);
+          let services = stale ? [] : have.services;
+          for (let page = 0; page < 3; page++) {
+            const first = services.length ? Date.parse(services[0].from.planned) : null;
+            const last = services.length ? Date.parse(services[services.length - 1].from.planned) : null;
+            if (services.length && first <= min - 20 * 60000 && last >= max) break;
+            const got = await fetchServices(leg, services.length ? last + 60000 : min - 30 * 60000);
+            if (!got.length) break;
+            const before = services.length;
+            services = mergeServices(services, got);
+            if (services.length === before) break;
+          }
+          pairs.set(k, { services, at: stale ? Date.now() : have.at });
+        }));
+        if (gone) return;
+        const base = list.filter((j) => !j.tight);
+        const extra = tightenAll(base, (leg) => pairs.get(pairKey(leg))?.services || null);
+        remember(extra);
+        list = mergeJourneys(base, extra);
+        draw();
+      } catch (e) { console.warn('quick changes', e); } finally { tightening = false; }
+    };
+
     // first page: refreshed every 30 s (live delays); later pages are added as you scroll
     const load = async (alive) => {
       const [r, a] = await Promise.all([api.get('/api/trips', { from, to, modes }), alerts.length ? null : api.get('/api/alerts')]);
@@ -48,6 +98,7 @@ registerScreen('trip', {
       list = mergeJourneys(list, js);
       draw();
       setTimeout(maybeMore, 50);
+      tighten(true);
     };
     const loadMore = async () => {
       const at = nextPageAt(list);
@@ -66,6 +117,7 @@ registerScreen('trip', {
       footer.textContent = '';
       draw();
       setTimeout(maybeMore, 50); // still near the bottom (short list, tall screen): keep going
+      tighten(false);
     };
     // load the next page when you scroll within ~2 screens' worth of rows of the bottom
     const view = document.getElementById('view');
@@ -90,9 +142,50 @@ registerScreen('journey', {
     let alerts = [];
     const open = new Set(); // rides whose in-between stops are shown
     const label = trip?.name || `${journey.depart.name} → ${journey.arrive.name}`;
+    let gone = false;
+
+    // Earlier / later on each ride: the other services between its two stations. Rides after the one you
+    // move follow on to the first service you can make (a minute to change).
+    const rideIdx = journey.legs.map((l, i) => (isRide(l) ? i : -1)).filter((i) => i >= 0);
+    let alts = {};
+    let picks = {};
+    let altsState = 'idle'; // idle → loading → ready
+    let view = withChoices(journey, {}, {});
+    const loadAlts = async () => {
+      if (altsState !== 'idle') return;
+      altsState = 'loading';
+      const got = {};
+      await Promise.all(rideIdx.map(async (i) => {
+        const l = journey.legs[i];
+        const t = Date.parse(l.from.planned);
+        const [a, b] = await Promise.all([fetchServices(l, t - 45 * 60000), fetchServices(l, t)]);
+        got[i] = mergeServices(mergeServices(a, b), [l]);
+      }));
+      if (gone) return;
+      alts = got;
+      altsState = 'ready';
+      draw();
+    };
+    const step = async (i, dir) => {
+      if (altsState !== 'ready') { toast('Finding other services…'); await loadAlts(); if (altsState !== 'ready') return; }
+      let next = stepPick(view, alts, picks, i, dir);
+      if (!next) { // past the end of what we have: look further
+        const list = alts[i];
+        const edge = dir < 0 ? Date.parse(list[0].from.planned) - 60 * 60000 : Date.parse(list[list.length - 1].from.planned) + 60000;
+        const more = await fetchServices(journey.legs[i], edge);
+        if (gone) return;
+        alts[i] = mergeServices(list, more);
+        next = stepPick(view, alts, picks, i, dir);
+      }
+      if (!next) { toast(dir < 0 ? 'No earlier service found' : 'No later service found'); return; }
+      picks = next;
+      draw();
+    };
+    setTimeout(loadAlts, 800);
 
     const draw = () => {
-      const j = journey;
+      view = Object.keys(picks).length ? withChoices(journey, alts, picks) : withChoices(journey, {}, {});
+      const j = view;
       const d = formatDelay(j.delayMin);
       const f = fareFor(j);
       const bannerOpen = !!el.querySelector('.banner-body:not([hidden])');
@@ -100,28 +193,50 @@ registerScreen('journey', {
         <div class="hero"><h1 class="num">${clock(departAt(j))} → ${clock(j.arrive.estimated || j.arrive.planned)}</h1>
           <div class="sub" style="font-size:14px;margin-top:4px">${j.durationMin} min · ${j.cancelled ? '<span class="late">Cancelled</span>' : `<span class="${d.tone}">${d.text}</span>`}${j.changes ? ` · ${j.changes} change${j.changes > 1 ? 's' : ''}` : ''}${f != null ? ` · ${money(f)}` : ''}</div></div>
         <div style="margin-top:12px">${banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, [j])))}</div>
+        ${j.changed ? `<div class="alt-note"><span>Showing other services</span><button class="linkish" id="reset">Back to planned</button></div>` : ''}
         <div id="legs"></div>
         ${canTrack(j) ? `<button class="btn primary block" id="track" style="margin-top:18px">Track this journey</button>` : ''}
         <button class="btn block" id="log" style="margin-top:18px">Log this trip${f != null ? ` · ${money(f)}` : ''}</button>`;
       wireBanners(el);
       if (bannerOpen) el.querySelector('[data-banner]')?.click();
       const legs = el.querySelector('#legs');
+      let rideNo = 0;
       j.legs.forEach((leg, i) => {
+        if (isRide(leg) && rideNo > 0) {
+          const g = j.gaps[rideNo - 1];
+          if (g) legs.append(h(`<div class="gap ${g.missed ? 'late' : g.tight ? 'warn' : ''}">${g.missed ? `Can’t make this change at ${esc(g.at)}`
+            : `${g.min} min to change at ${esc(g.at)}${g.tight ? ' · quick change' : ''}`}</div>`));
+        }
+        if (isRide(leg)) rideNo++;
         if (leg.mode === 'walk') {
           const mins = Math.max(1, Math.round((Date.parse(leg.to.planned) - Date.parse(leg.from.planned)) / 60000));
           legs.append(h(`<div class="walk">Walk ${mins} min to ${esc(leg.to.name)}${leg.to.platform ? `, ${leg.mode === 'bus' ? 'Stand' : 'Platform'} ${esc(leg.to.platform)}` : ''}</div>`));
           return;
         }
-        legs.append(h(`<section class="leg">
-          <div class="leg-head">${pill(leg.line, leg.mode)}<span>${leg.destination ? 'towards ' + esc(leg.destination) : esc(leg.lineName || '')}</span>${leg.cancelled ? '<span class="late">Cancelled</span>' : ''}</div>
+        const moved = picks[i] != null || (j.changed && leg !== journey.legs[i]);
+        legs.append(h(`<section class="leg${moved ? ' moved' : ''}">
+          <div class="leg-head">${pill(leg.line, leg.mode)}<span class="leg-to">${leg.destination ? 'towards ' + esc(leg.destination) : esc(leg.lineName || '')}</span>${leg.cancelled ? '<span class="late">Cancelled</span>' : ''}
+            <span class="leg-step" role="group" aria-label="Other services">
+              <button type="button" data-step="${i}" data-dir="-1" aria-label="Earlier service">▲</button>
+              <button type="button" data-step="${i}" data-dir="1" aria-label="Later service">▼</button>
+            </span></div>
           ${legStopsHtml(leg, i, open.has(i))}
         </section>`));
       });
       legs.querySelectorAll('[data-stops-toggle]').forEach((b) => {
         b.onclick = () => { const i = Number(b.dataset.stopsToggle); if (open.has(i)) open.delete(i); else open.add(i); draw(); };
       });
+      legs.querySelectorAll('[data-step]').forEach((b) => {
+        b.onclick = async () => {
+          if (b.closest('.leg-step').classList.contains('busy')) return;
+          b.closest('.leg-step').classList.add('busy');
+          try { await step(Number(b.dataset.step), Number(b.dataset.dir)); } finally { b.closest('.leg-step')?.classList.remove('busy'); }
+        };
+      });
+      const reset = el.querySelector('#reset');
+      if (reset) reset.onclick = () => { picks = {}; draw(); };
       const trackBtn = el.querySelector('#track');
-      if (trackBtn) trackBtn.onclick = () => go('#/track/' + encodeURIComponent(j.id));
+      if (trackBtn) trackBtn.onclick = () => { journeyCache.set(j.id, { ...cached, journey: j }); go('#/track/' + encodeURIComponent(j.id)); };
       el.querySelector('#log').onclick = () => openLogTrip({ journey: j, tripId: trip?.id || null, label });
     };
     draw();
@@ -133,6 +248,8 @@ registerScreen('journey', {
       if (fresh) { journey = fresh; journeyCache.set(fresh.id, { ...cached, journey: fresh }); }
       draw();
     }, 30000);
+    const stopPoll = stop;
+    stop = () => { gone = true; stopPoll(); };
   },
   destroy() { stop(); },
 });
