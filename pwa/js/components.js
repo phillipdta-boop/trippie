@@ -1,6 +1,6 @@
 // Pieces shared by several screens: line pills, journey rows, disruption banner, Log trip sheet.
 import { esc, h, openOverlay, toast } from './ui.js';
-import { clock, countdown, formatDelay, linePill, money, departAt } from './format.js';
+import { clock, countdown, formatDelay, linePill, money, departAt, nextJourney } from './format.js';
 import { addLog, loadSettings, RIDERS } from './fares.js';
 import { estimateFare } from './opal.js';
 
@@ -32,6 +32,29 @@ export function countdownHtml(j, now = Date.now()) {
   const c = countdown(departAt(j), now);
   if (c.value === 'Now') return '<div class="count now">Now</div>';
   return `<div class="count">${esc(c.value)}<small>${esc(c.unit)}</small></div>`;
+}
+
+/**
+ * Home screen: one slim row per saved trip — name, line, next departure and a countdown.
+ * Tapping opens the trip (every departure, disruption details, Log). alerts: already filtered to this trip.
+ */
+export function tripRow({ trip, journeys, alerts = [], stale = false, error = null }) {
+  const next = journeys ? nextJourney(journeys) : null;
+  const href = `#/trip/${encodeURIComponent(trip.from.id)}/${encodeURIComponent(trip.to.id)}`;
+  const flag = alerts.length ? `<span class="trow-alert" data-alert data-sev="${esc(alerts[0].severity)}" role="img" aria-label="Disruption: ${esc(alerts[0].title)}">⚠</span>` : '';
+  let sub, count = '';
+  if (next) {
+    const pills = [...new Map(ridingLegs(next).map((l) => [`${l.mode}|${l.line}`, l])).values()].slice(0, 2).map((l) => pill(l.line, l.mode)).join('');
+    const c = countdown(departAt(next));
+    count = c.value === 'Now' ? '<div class="trow-count now">Now</div>' : `<div class="trow-count">${esc(c.value)}<small>${esc(c.unit)}</small></div>`;
+    sub = `${pills}<span class="num">${clock(departAt(next))}</span>${where(next) ? ` · ${esc(where(next))}` : ''} · ${delayHtml(next)}`;
+  } else {
+    sub = `<span class="muted">${journeys === null ? 'Loading…' : error ? 'Can’t load live times' : 'No services right now'}</span>`;
+  }
+  return `<a class="trow" href="${href}" data-trip="${esc(trip.id)}">
+    <div class="trow-main"><div class="trow-name">${esc(trip.name)}</div>
+      <div class="trow-sub">${flag}${sub}${stale ? ' <span class="stale">· not updated</span>' : ''}</div></div>
+    ${count}<span class="trow-chev" aria-hidden="true">›</span></a>`;
 }
 
 /** Banner for alerts that affect a trip. Tapping toggles the full text. Returns '' when none. */

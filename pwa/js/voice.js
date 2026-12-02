@@ -55,20 +55,31 @@ export function parseQuery(text, trips = []) {
 const Recognition = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 export const isVoiceSupported = () => !!Recognition();
 
+// iOS keeps a finished session's microphone until it is aborted; starting a new one on top of it
+// hears nothing. So only one session is ever open, and closing it aborts rather than stops.
+let current = null;
+
 /** Starts listening; calls onResult(text, isFinal) and onError(code). Returns stop(). */
 export function startListening({ onResult, onError, onEnd }) {
   const R = Recognition();
   if (!R) { onError?.('unsupported'); return () => {}; }
+  if (current) { try { current.abort(); } catch { /* already gone */ } current = null; }
   const rec = new R();
+  current = rec;
   rec.lang = 'en-AU';
   rec.interimResults = true;
+  rec.continuous = false;
   rec.maxAlternatives = 1;
   rec.onresult = (e) => {
     const r = e.results[e.results.length - 1];
     onResult?.(r[0].transcript, r.isFinal);
   };
-  rec.onerror = (e) => onError?.(e.error || 'error');
-  rec.onend = () => onEnd?.();
-  try { rec.start(); } catch { onError?.('start_failed'); }
-  return () => { try { rec.stop(); } catch { /* already stopped */ } };
+  rec.onerror = (e) => { if (e.error !== 'aborted') onError?.(e.error || 'error'); };
+  rec.onend = () => { if (current === rec) current = null; onEnd?.(); };
+  try { rec.start(); } catch { current = null; onError?.('start_failed'); }
+  return () => {
+    if (current === rec) current = null;
+    rec.onresult = rec.onerror = rec.onend = null;
+    try { rec.abort(); } catch { /* already stopped */ }
+  };
 }

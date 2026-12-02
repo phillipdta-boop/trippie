@@ -22,14 +22,16 @@ function appHeight() {
   }
   return h;
 }
-const setAppHeight = () => document.documentElement.style.setProperty('--app-h', appHeight() + 'px');
+// While typing, keep the frame its full height: the keyboard covers the tab bar instead of pushing it up.
+const setAppHeight = () => { if (!typing()) document.documentElement.style.setProperty('--app-h', appHeight() + 'px'); };
+document.addEventListener('focusin', () => document.body.classList.toggle('typing', typing()));
 setAppHeight();
 addEventListener('resize', setAppHeight);
 addEventListener('orientationchange', () => [100, 300, 600].forEach((ms) => setTimeout(setAppHeight, ms)));
 addEventListener('pageshow', setAppHeight);
 setInterval(() => { if (document.body.offsetHeight !== appHeight()) setAppHeight(); }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setAppHeight(); });
-document.addEventListener('focusout', () => setTimeout(() => { if (scrollY) scrollTo(0, 0); setAppHeight(); }, 120));
+document.addEventListener('focusout', () => setTimeout(() => { document.body.classList.toggle('typing', typing()); if (scrollY) scrollTo(0, 0); setAppHeight(); }, 120));
 
 /* ---------- router ----------
    #/                      home            #/trip/:from/:to      journeys between two stops

@@ -42,3 +42,46 @@ describe('parseQuery', () => {
     expect(parseQuery('', [])).toEqual({ kind: 'search', text: '' });
   });
 });
+
+describe('startListening', () => {
+  const made = [];
+  class FakeRec {
+    constructor() { this.log = []; made.push(this); }
+    start() { this.log.push('start'); }
+    stop() { this.log.push('stop'); }
+    abort() { this.log.push('abort'); }
+  }
+  it('aborts a session that is still open before starting the next (iOS: the second go heard nothing)', async () => {
+    const { startListening } = await import('../js/voice.js');
+    globalThis.webkitSpeechRecognition = FakeRec;
+    made.length = 0;
+    startListening({});
+    startListening({});
+    expect(made[0].log).toEqual(['start', 'abort']);
+    expect(made[1].log).toEqual(['start']);
+    delete globalThis.webkitSpeechRecognition;
+  });
+  it('stop() aborts the session so the microphone is let go straight away', async () => {
+    const { startListening } = await import('../js/voice.js');
+    globalThis.webkitSpeechRecognition = FakeRec;
+    made.length = 0;
+    const stop = startListening({});
+    made[0].onend();
+    stop();
+    expect(made[0].log).toEqual(['start', 'abort']);
+    const stop2 = startListening({});
+    expect(made[1].log).toEqual(['start']);
+    stop2();
+    delete globalThis.webkitSpeechRecognition;
+  });
+  it('an "aborted" error from our own abort is not reported', async () => {
+    const { startListening } = await import('../js/voice.js');
+    globalThis.webkitSpeechRecognition = FakeRec;
+    made.length = 0;
+    const errs = [];
+    startListening({ onError: (c) => errs.push(c) });
+    made[0].onerror({ error: 'aborted' });
+    expect(errs).toEqual([]);
+    delete globalThis.webkitSpeechRecognition;
+  });
+});

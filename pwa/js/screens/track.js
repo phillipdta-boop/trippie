@@ -1,6 +1,6 @@
 // Live tracking of one leg: real map, the route line, the vehicle, and you — snapped to the line.
 import { api, registerScreen, startPolling, journeyCache, go } from '../core.js';
-import { esc } from '../ui.js';
+import { esc, toast } from '../ui.js';
 import { clock, countdown, formatDelay, linePill } from '../format.js';
 import { snapToLine } from '../geo.js';
 import { createMap, vehicleIcon, meIcon } from '../map.js';
@@ -23,10 +23,11 @@ registerScreen('track', {
     const color = linePill(leg.line, leg.mode).color;
     const noun = modeNoun(leg.mode);
     el.innerHTML = `
-      <div class="map" id="tmap"></div>
+      <div class="map" id="tmap" data-style-pos="topright"></div>
       <div class="map-top" style="top:calc(var(--safe-top) + 10px);justify-content:flex-start;gap:8px">
         <button class="chip-btn" id="back">‹ Journey</button>
-        <button class="chip-btn" id="follow" hidden>◎ Follow</button>
+        <button class="chip-btn" id="route" hidden>Show route</button>
+        <button class="chip-btn" id="follow" aria-pressed="false">◎ Follow me</button>
       </div>
       <div class="sheet">
         <div class="sub" style="font-size:14px">Arrives ${esc(leg.to.name)}</div>
@@ -39,10 +40,11 @@ registerScreen('track', {
     const path = leg.path.length ? leg.path : [leg.from, ...leg.stops, leg.to].filter((s) => s.lat != null).map((s) => [s.lat, s.lon]);
     const stops = (leg.stops.length ? leg.stops : [leg.from, leg.to]).filter((s) => s.lat != null);
     const map = createMap(el.querySelector('#tmap'), { center: path[0] || undefined, zoom: 14 });
+    const showRoute = () => { if (path.length > 1) map.fitBounds(path, { padding: [30, 30], paddingTopLeft: [30, 70], paddingBottomRight: [30, 200] }); };
     if (path.length > 1) {
       L.polyline(path, { color: '#000', weight: 9, opacity: 0.18 }).addTo(map);
       L.polyline(path, { color, weight: 5, opacity: 0.95 }).addTo(map);
-      map.fitBounds(path, { padding: [30, 30], paddingBottomRight: [30, 200] });
+      showRoute();
     }
     for (const s of stops) {
       L.circleMarker([s.lat, s.lon], { radius: sameStop(s.id, leg.to.id) || sameStop(s.id, leg.from.id) ? 7 : 5, color, weight: 3, fillColor: '#fff', fillOpacity: 1 })
@@ -50,14 +52,28 @@ registerScreen('track', {
     }
     const stopFrac = stops.map((s) => ({ s, snap: path.length > 1 ? snapToLine([s.lat, s.lon], path) : null }));
 
-    // Following: the map tracks you (or the vehicle) until you drag it.
-    let follow = true;
+    // The map shows the whole route. It only follows you after you tap "Follow me"; dragging stops it.
+    let follow = false;
     const followBtn = el.querySelector('#follow');
-    map.on('dragstart', () => { follow = false; followBtn.hidden = false; });
-    followBtn.onclick = () => { follow = true; followBtn.hidden = true; recenter(); };
+    const routeBtn = el.querySelector('#route');
+    const setFollow = (on) => {
+      follow = on;
+      followBtn.setAttribute('aria-pressed', String(on));
+      followBtn.classList.toggle('on', on);
+      followBtn.textContent = on ? '◉ Following' : '◎ Follow me';
+      routeBtn.hidden = !on && !moved;
+    };
+    let moved = false;
+    map.on('dragstart', () => { moved = true; setFollow(false); });
+    followBtn.onclick = () => {
+      if (follow) { setFollow(false); return; }
+      if (!mePos) toast(navigator.geolocation ? 'Finding you…' : 'Location isn’t available on this device');
+      setFollow(true);
+      recenter();
+    };
+    routeBtn.onclick = () => { moved = false; setFollow(false); routeBtn.hidden = true; showRoute(); };
     let mePos = null;
-    let vehPos = null;
-    const recenter = () => { const p = mePos || vehPos; if (follow && p) map.panTo(p, { animate: true }); };
+    const recenter = () => { if (follow && mePos) map.panTo(mePos, { animate: true }); };
 
     /* ---- vehicle ---- */
     let vehMarker = null;
@@ -93,7 +109,6 @@ registerScreen('track', {
       let pos = [v.lat, v.lon];
       const snap = path.length > 1 ? snapToLine(pos, path) : null;
       if (snap && snap.distanceM < SNAP_VEHICLE_M) pos = snap.point;
-      vehPos = pos;
       if (!vehMarker) vehMarker = L.marker(pos, { icon: vehicleIcon(v.bearing), zIndexOffset: 500 }).addTo(map);
       else { vehMarker.setLatLng(pos); vehMarker.setIcon(vehicleIcon(v.bearing)); }
       // Off the drawn line: before your stop it's still on its way to you; otherwise just say it's running.
@@ -103,7 +118,6 @@ registerScreen('track', {
       el.querySelector('#status').innerHTML = `${pill(leg.line, leg.mode)} ${where}${where ? ' · ' : ''}<span class="${d.tone}">${d.text}</span>`;
       const age = Math.max(0, Math.round(Date.now() / 1000 - (v.timestamp || 0)));
       el.querySelector('#upd').textContent = `Updated ${age < 60 ? age + ' s' : Math.round(age / 60) + ' min'} ago${r.stale ? ' (offline)' : ''}`;
-      if (!mePos) recenter();
     };
     cleanup.push(startPolling(poll, 12000));
 

@@ -41,20 +41,35 @@ export function openVoice() {
   { onClose: () => stop() });
   const said = panel.querySelector('#said');
   const input = panel.querySelector('#vt');
-  panel.querySelector('#vf').onsubmit = (e) => { e.preventDefault(); act(input.value, close); };
+  panel.querySelector('#vf').onsubmit = (e) => { e.preventDefault(); go1(input.value); };
   let stop = () => {};
+  let acted = false;
+  let heard = '';
+  const go1 = (text) => { if (acted || !text.trim()) return; acted = true; act(text, close); };
+  const listen = () => {
+    acted = false;
+    heard = '';
+    said.textContent = '';
+    panel.querySelector('h2').textContent = 'Listening…';
+    if (!panel.querySelector('.voice-wave')) panel.querySelector('h2').insertAdjacentHTML('afterend', '<div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>');
+    stop();
+    stop = startListening({
+      onResult: (text, final) => { heard = text; said.textContent = text; if (final) setTimeout(() => go1(text), 350); },
+      onError: (code) => fallback(code === 'not-allowed' || code === 'service-not-allowed'
+        ? 'Microphone access is off. Type instead, or use the keyboard’s mic button.'
+        : code === 'no-speech' ? 'Didn’t catch that.' : 'Voice isn’t available right now. Type instead, or use the keyboard’s mic button.'),
+      // iOS sometimes ends without marking the words final: act on what was heard
+      onEnd: () => { if (heard.trim()) go1(heard); else if (!said.querySelector('#again')) fallback('Didn’t catch that.'); },
+    });
+  };
   const fallback = (why) => {
+    if (acted) return;
     panel.querySelector('h2').textContent = 'Ask Trippie';
     panel.querySelector('.voice-wave')?.remove();
-    said.innerHTML = `<span class="sub">${esc(why)}</span>`;
-    input.focus();
+    said.innerHTML = `<span class="sub">${esc(why)}</span> ${supported ? '<button class="btn small" id="again" type="button">Try again</button>' : ''}`;
+    const again = said.querySelector('#again');
+    if (again) again.onclick = listen;
   };
   if (!supported) { input.focus(); return; }
-  stop = startListening({
-    onResult: (text, final) => { said.textContent = text; if (final) setTimeout(() => act(text, close), 350); },
-    onError: (code) => fallback(code === 'not-allowed' || code === 'service-not-allowed'
-      ? 'Microphone access is off. Type instead, or use the keyboard’s mic button.'
-      : code === 'no-speech' ? 'Didn’t catch that. Try again or type it.' : 'Voice isn’t available right now. Type instead, or use the keyboard’s mic button.'),
-    onEnd: () => { if (!said.textContent) fallback('Didn’t catch that. Try again or type it.'); },
-  });
+  listen();
 }

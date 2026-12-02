@@ -16,7 +16,7 @@ registerScreen('trip', {
   tab: 'home',
   render(el, { from, to }) {
     const saved = savedTripFor(from, to);
-    el.append(h(`<div>${back('Trips')}<h1 class="title" id="ttl">${esc(saved?.name || 'Journeys')}</h1><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
+    el.append(h(`<div>${back('Trips')}<div style="display:flex;align-items:baseline;gap:10px"><h1 class="title" id="ttl" style="flex:1">${esc(saved?.name || 'Journeys')}</h1>${saved ? `<a class="sub" href="#/edit/${encodeURIComponent(saved.id)}">Edit</a>` : ''}</div><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
     let alerts = [];
     const load = async (alive) => {
       const [r, a] = await Promise.all([api.get('/api/trips', { from, to, modes: tripModes(saved) }), alerts.length ? null : api.get('/api/alerts')]);

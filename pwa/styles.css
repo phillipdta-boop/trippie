@@ -125,7 +125,7 @@ input.text:focus { border-color: var(--amber); }
 .eta { font-size: 46px; font-weight: 750; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1.05; }
 .eta small { font-size: 16px; color: var(--muted); font-weight: 600; letter-spacing: 0; margin-left: 6px; }
 @media (prefers-color-scheme: dark) {
-  .leaflet-tile-pane { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.88) saturate(.55); }
+  .map-themed .leaflet-tile-pane { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.88) saturate(.55); }
 }
 .leaflet-container { background: var(--surface); font: inherit; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg); color: var(--text); }
@@ -180,3 +180,35 @@ h3.section { font-size: 15px; color: var(--muted); font-weight: 600; margin: 18p
 .seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 4px; border: 0; border-radius: 10px;
   background: none; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .seg button[aria-checked="true"] { background: var(--kc); color: #fff; }
+
+/* typing: the tab bar stays put at the bottom (under the keyboard) and is hidden */
+body.typing .tabs { visibility: hidden; }
+
+/* map style picker */
+.map-style { position: relative; margin: 0 12px calc(12px + var(--map-style-lift, 0px)) 0 !important; }
+.map-style .chip-btn { font-size: 13px; padding: 7px 12px; }
+.map-style-menu { position: absolute; right: 0; bottom: calc(100% + 6px); background: var(--bg); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.35); padding: 6px; display: grid; min-width: 140px; }
+.map-style-menu[hidden] { display: none; }
+.map-style-menu button { border: 0; background: none; color: var(--text); text-align: left; padding: 10px 12px; border-radius: 9px; font: inherit; font-size: 15px; cursor: pointer; }
+.map-style-menu button[aria-checked="true"] { background: var(--surface-2); font-weight: 650; }
+.map-style-menu button[aria-checked="true"]::after { content: ' ✓'; color: var(--amber); }
+.leaflet-top .map-style { margin: calc(var(--safe-top) + 58px) 12px 0 0 !important; }
+.leaflet-top .map-style-menu { top: calc(100% + 6px); bottom: auto; }
+.chip-btn.on { background: var(--me); color: #fff; }
+
+/* home: saved trips as slim rows */
+.trows { background: var(--surface); border-radius: var(--radius); overflow: hidden; margin-bottom: 14px; }
+.trow { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; color: var(--text); text-decoration: none; min-height: 64px; }
+.trow + .trow { border-top: 1px solid var(--line); }
+.trow:active { background: var(--surface-2); }
+.trow-main { min-width: 0; }
+.trow-name { font-size: 16px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trow-sub { font-size: 13.5px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.trow-sub .num { color: var(--text); font-weight: 600; }
+.trow-sub .pill { font-size: 11px; padding: 1px 6px; }
+.trow-alert { color: var(--amber); font-size: 14px; }
+.trow-alert[data-sev="high"], .trow-alert[data-sev="severe"] { color: var(--late, #FF6B5B); }
+.trow-count { font-size: 30px; font-weight: 750; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; text-align: right; }
+.trow-count small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-left: 2px; }
+.trow-count.now { color: var(--amber); font-size: 22px; }
+.trow-chev { color: var(--muted); font-size: 22px; }

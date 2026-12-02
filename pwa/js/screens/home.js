@@ -1,11 +1,10 @@
-// Home: one card per saved trip with the next departures, disruption banner and Log trip.
+// Home: one slim row per saved trip (next departure + countdown). Tap it for departures, disruptions and Log.
 import { api, registerScreen, startPolling, journeyCache, go } from '../core.js';
 import { esc, h, debounce } from '../ui.js';
 import { modeLabel, tripModes } from '../modes.js';
 import { listTrips } from '../store.js';
-import { clock, nextJourney, money, departAt } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
-import { pill, ridingLegs, delayHtml, countdownHtml, banner, wireBanners, openLogTrip, fareFor, where } from '../components.js';
+import { tripRow } from '../components.js';
 
 let stops = [];
 
@@ -49,43 +48,16 @@ registerScreen('home', {
 
     const state = new Map(trips.map((t) => [t.id, { trip: t, journeys: null, stale: false, error: null }]));
     let alerts = [];
-    for (const t of trips) cards.append(h(`<section class="trip" data-trip="${esc(t.id)}"></section>`));
+    cards.classList.add('trows');
+    for (const t of trips) cards.append(h(`<a class="trow" data-trip="${esc(t.id)}"></a>`));
 
     const draw = (id) => {
       const s = state.get(id);
-      const sec = cards.querySelector(`[data-trip="${CSS.escape(id)}"]`);
-      if (!sec) return;
-      const t = s.trip;
+      const row = cards.querySelector(`[data-trip="${CSS.escape(id)}"]`);
+      if (!row) return;
       const js = s.journeys || [];
-      const next = nextJourney(js);
-      const later = next ? js.slice(js.indexOf(next) + 1).slice(0, 2) : [];
-      const lines = [...new Set(js.flatMap(ridingLegs).map((l) => `${l.mode}|${l.line}`))].slice(0, 3);
-      const tripAlerts = alertsForTrip(alerts, tripContext(t, js));
-      const bannerOpen = !!sec.querySelector('.banner-body:not([hidden])');
-      sec.innerHTML = `
-        <div class="trip-head"><h2>${esc(t.name)}</h2>${lines.map((x) => { const [m, l] = x.split('|'); return pill(l === 'null' ? '' : l, m); }).join(' ')}
-          <a href="#/edit/${encodeURIComponent(t.id)}" class="sub" aria-label="Edit ${esc(t.name)}">Edit</a></div>
-        <div class="sub" style="margin:2px 0 10px">${esc(t.from.name)} → ${esc(t.to.name)}${s.stale ? ' <span class="stale">· not updated</span>' : ''}</div>
-        ${banner(tripAlerts)}
-        ${next ? `
-          <div class="next" data-j="${esc(next.id)}" role="link" tabindex="0">
-            ${countdownHtml(next)}
-            <div class="when"><span class="live" aria-hidden="true"></span><span class="num">${clock(departAt(next))}</span>${where(next) ? ` · ${esc(where(next))}` : ''}${next.changes ? ` <span class="badge">${next.changes} change${next.changes > 1 ? 's' : ''}</span>` : ''}</div>
-            <button class="btn small log" data-log aria-label="Log this trip">Log</button>
-            <div class="meta">${delayHtml(next)} · arrives <span class="num">${clock(next.arrive.estimated || next.arrive.planned)}</span>${fareFor(next) != null ? ` · ${money(fareFor(next))}` : ''}</div>
-          </div>
-          <div class="later">${later.map((j) => `<a href="#/journey/${encodeURIComponent(j.id)}"><b class="num ${j.cancelled ? 'cancel' : ''}">${clock(departAt(j))}</b><span class="${j.cancelled ? 'cancel' : ''}">${esc(where(j))}${j.changes ? ` <span class="badge">${j.changes} change${j.changes > 1 ? 's' : ''}</span>` : ''}</span>${delayHtml(j)}</a>`).join('')}
-            </div><a href="#/trip/${encodeURIComponent(t.from.id)}/${encodeURIComponent(t.to.id)}" class="more-link">More departures ›</a>`
-        : `<div class="next"><div class="meta" style="grid-column:1/-1">${s.journeys === null ? 'Loading live times…' : s.error && !js.length ? `Can’t load live times (${esc(s.error)}).` : 'No more services found right now.'}</div></div>`}`;
-      wireBanners(sec);
-      if (bannerOpen) sec.querySelector('[data-banner]')?.click();
-      for (const j of js) journeyCache.set(j.id, { journey: j, trip: t });
-      const nextEl = sec.querySelector('.next[data-j]');
-      if (nextEl) {
-        nextEl.onclick = (e) => { if (!e.target.closest('[data-log],[data-banner]')) go('#/journey/' + encodeURIComponent(next.id)); };
-        nextEl.onkeydown = (e) => { if (e.key === 'Enter') go('#/journey/' + encodeURIComponent(next.id)); };
-        sec.querySelector('[data-log]').onclick = (e) => { e.stopPropagation(); openLogTrip({ journey: next, tripId: t.id, label: t.name }); };
-      }
+      row.outerHTML = tripRow({ trip: s.trip, journeys: s.journeys, alerts: alertsForTrip(alerts, tripContext(s.trip, js)), stale: s.stale, error: s.error });
+      for (const j of js) journeyCache.set(j.id, { journey: j, trip: s.trip });
     };
 
     const load = async (t, alive) => {
