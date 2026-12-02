@@ -1,5 +1,8 @@
 # Trippie setup
 
+Live app: https://phillipdta-boop.github.io/trippie/  
+Relay: https://trippie-relay.phillip-d-ta.workers.dev
+
 Trippie has two parts:
 
 - **The app** (`pwa/`): a web app published on GitHub Pages that you install on your phone.
@@ -37,6 +40,7 @@ Trippie has two parts:
 - **App changes:**
   1. Run `npm run build`. It stamps a new version, so installed copies update themselves.
   2. Commit, then push to `main`.
+  3. If the Actions tab shows no new "Publish app" run, start it: `gh workflow run pages.yml --ref main`.
 - **Relay changes:**
   1. Run `npm --prefix worker test`.
   2. In `worker/`, run `npx.cmd wrangler deploy`.
