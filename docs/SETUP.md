@@ -13,9 +13,9 @@ Trippie has two parts:
 2. **Cloudflare.** Create a free account, then run these in a terminal:
    ```powershell
    cd "A:\Claude Code\transit-app\worker"
-   npx wrangler login
-   npx wrangler secret put TFNSW_KEY
-   npx wrangler deploy
+   npx.cmd wrangler login
+   npx.cmd wrangler secret put TFNSW_KEY
+   npx.cmd wrangler deploy
    ```
    - When `secret put` asks for the value, paste your token.
    - `deploy` prints a URL like `https://trippie-relay.<you>.workers.dev`. Put that URL in `DEFAULT_RELAY` in `pwa/js/core.js`.
@@ -39,7 +39,7 @@ Trippie has two parts:
   2. Commit, then push to `main`.
 - **Relay changes:**
   1. Run `npm --prefix worker test`.
-  2. In `worker/`, run `npx wrangler deploy`.
+  2. In `worker/`, run `npx.cmd wrangler deploy`.
 - **Tests:** `npm run test:all`.
 
 ## Local testing without a key
