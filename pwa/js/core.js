@@ -3,7 +3,7 @@
 import { createApi } from './api.js';
 
 // Filled in at deploy time (Task 12). Settings can override the relay for testing.
-export const DEFAULT_RELAY = 'https://trippie-relay.REPLACE.workers.dev';
+export const DEFAULT_RELAY = 'https://trippie-relay.phillip-d-ta.workers.dev';
 export const APP_TOKEN = 'WQF4lNwV10Dk37x6DqNzphRV';
 export const RELAY_KEY = 'trippie.relay';
 
