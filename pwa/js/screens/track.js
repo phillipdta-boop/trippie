@@ -5,18 +5,12 @@ import { clock, countdown, formatDelay, linePill } from '../format.js';
 import { snapToLine } from '../geo.js';
 import { createMap, vehicleIcon, meIcon } from '../map.js';
 import { pill } from '../components.js';
+import { arrivalEstimate, sameStop } from '../eta.js';
 
 const SNAP_ME_M = 150;      // pin your dot to the line when you're this close (GPS drifts in tunnels)
 const SNAP_VEHICLE_M = 300;
 const AT_STOP_M = 150;
 let cleanup = [];
-
-function sameStop(a, b) {
-  a = String(a); b = String(b);
-  if (a === b) return true;
-  const [s, l] = a.length <= b.length ? [a, b] : [b, a];
-  return s.length >= 6 && l.startsWith(s);
-}
 
 registerScreen('track', {
   full: true,
@@ -86,11 +80,9 @@ registerScreen('track', {
       const r = await api.get('/api/vehicle', { mode: leg.mode, tripId: leg.realtimeTripId });
       if (!alive()) return;
       const v = r.data?.vehicle;
-      const st = (r.data?.stopTimes || []).find((x) => sameStop(x.stopId, leg.to.id));
-      const arrive = st?.time || leg.to.estimated || leg.to.planned;
+      const { time: arrive, delayMin } = arrivalEstimate(r.data?.stopTimes, leg);
       const c = countdown(arrive);
       el.querySelector('#eta').innerHTML = `<span class="num">${clock(arrive)}</span><small>${c.value === 'Now' ? 'now' : c.value === 'Gone' ? 'arrived' : `in ${c.value} ${c.unit}`}</small>`;
-      const delayMin = st?.delaySec != null ? Math.round(st.delaySec / 60) : leg.to.estimated ? Math.round((Date.parse(leg.to.estimated) - Date.parse(leg.to.planned)) / 60000) : null;
       const d = formatDelay(delayMin);
       if (!v) {
         el.querySelector('#status').innerHTML = `${pill(leg.line, leg.mode)} Waiting for live position · <span class="${d.tone}">${d.text}</span>`;

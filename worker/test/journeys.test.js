@@ -68,6 +68,16 @@ describe('normaliseDeparture', () => {
     const d = normaliseDeparture(fx('departure_mon.json').stopEvents[1]);
     expect(d).toEqual({ line: 'T1', mode: 'train', destination: 'Hornsby', planned: '2026-12-02T21:02:00Z', estimated: '2026-12-02T21:06:00Z', delayMin: 4, platform: '17', realtimeTripId: 'B', cancelled: false });
   });
+  it('live departure_mon shape: platform from properties.platformName', () => {
+    // as returned by TfNSW on 2026-12-02
+    const ev = (location, cls) => ({ ...fx('departure_mon.json').stopEvents[1], location, transportation: { ...fx('departure_mon.json').stopEvents[1].transportation, product: { class: cls } } });
+    const train = ev({ id: '2135234', name: 'Strathfield Station, Platform 7, Strathfield', disassembledName: 'Strathfield Station, Platform 7, Strathfield', type: 'platform',
+      properties: { platform: 'STR7', platformName: 'Platform 7', plannedPlatformName: 'Platform 7' } }, 1);
+    const bus = ev({ id: '213519', disassembledName: 'Strathfield Station, Albert Rd, Stand L, Strathfield', type: 'platform',
+      properties: { platform: 'L', platformName: 'Strathfield Station, Albert Rd, Stand L' } }, 5);
+    expect(normaliseDeparture(train).platform).toBe('7');
+    expect(normaliseDeparture(bus).platform).toBe('L');
+  });
 });
 
 describe('handlers', () => {

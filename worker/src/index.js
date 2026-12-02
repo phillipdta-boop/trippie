@@ -51,7 +51,7 @@ export default {
       return json(await handler(url, env, ctx), 200, origin);
     } catch (e) {
       const status = e.status && e.status >= 400 ? e.status : 500;
-      return json({ error: status === 500 ? 'internal' : e.message, status }, status, origin);
+      return json({ error: status === 500 ? 'internal' : e.message, status, ...(e.detail ? { detail: e.detail } : {}) }, status, origin);
     }
   },
 };

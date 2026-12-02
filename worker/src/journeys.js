@@ -78,7 +78,10 @@ export function normaliseJourney(raw) {
 
 export function normaliseDeparture(ev) {
   const t = ev.transportation || {};
-  const { platform } = splitPlatform(ev.location?.disassembledName || ev.location?.name || '');
+  // departure_mon names the platform in properties.platformName ("Platform 7", "…, Stand L");
+  // its full name has the suburb after it, so the trailing-platform pattern misses it
+  const pn = (ev.location?.properties?.platformName || '').match(/(?:^|,\s*)(?:Platform|Stand|Wharf|Bay)\s+([\w-]+)\s*$/i);
+  const platform = pn ? pn[1] : splitPlatform(ev.location?.disassembledName || ev.location?.name || '').platform;
   const planned = ev.departureTimePlanned;
   const estimated = ev.departureTimeEstimated || null;
   return {

@@ -18,8 +18,9 @@ export function normaliseStops(raw, { byDistance = false } = {}) {
   else locs = locs.sort((a, b) => (b.isBest === true) - (a.isBest === true) || (b.matchQuality || 0) - (a.matchQuality || 0));
   return locs.slice(0, 10).map((l) => ({
     id: String(l.id),
-    name: l.disassembledName || l.name,
-    modes: [...new Set((l.modes || []).map(modeOf))],
+    // coord results carry the real name in properties (their top-level name is "undefined, undefined")
+    name: l.properties?.STOP_NAME_WITH_PLACE || l.disassembledName || l.name,
+    modes: [...new Set((l.modes || l.productClasses || []).map(modeOf))],
     lat: l.coord[0],
     lon: l.coord[1],
   }));

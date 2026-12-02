@@ -100,6 +100,27 @@ describe('tfnsw upstream', () => {
     expect(init.headers.Authorization).toBe('apikey k');
   });
 
+  it('a key pasted with spaces or an "apikey " prefix still sends one clean header', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"a":1}'));
+    const { tfnsw } = await import('../src/tfnsw.js');
+    await tfnsw({ ...env, TFNSW_KEY: '  apikey k \r\n' }, '/v1/tp/stop_finder', {});
+    expect(spy.mock.calls[0][1].headers.Authorization).toBe('apikey k');
+  });
+
+  it('upstream 401 carries TfNSW\'s own message as detail (no key in it)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"ErrorDetails":{"Message":"Invalid API key"}}', { status: 401 }));
+    const { tfnsw } = await import('../src/tfnsw.js');
+    const err = await tfnsw(env, '/v1/tp/trip', {}).catch((e) => e);
+    expect(err.message).toBe('upstream_401');
+    expect(err.detail).toContain('Invalid API key');
+  });
+
+  it('error detail reaches the client json', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Not subscribed', { status: 403 }));
+    const res = await worker.fetch(req('/api/stops?q=x'), env, ctx);
+    expect(await res.json()).toEqual({ error: 'upstream_403', status: 502, detail: 'Not subscribed' });
+  });
+
   it('upstream 500 → UpstreamError 502', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('x', { status: 500 }));
     const { tfnsw } = await import('../src/tfnsw.js');
