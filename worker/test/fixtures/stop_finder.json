@@ -1,0 +1,6 @@
+{"version":"10.2.1.42","locations":[
+ {"id":"streetX","name":"Central St, Sydney","type":"street","coord":[-33.8,151.2],"matchQuality":900,"isBest":false},
+ {"id":"200070","name":"Central Station, Chalmers St, Haymarket","disassembledName":"Central Station, Chalmers St","type":"stop","coord":[-33.8831,151.2063],"matchQuality":800,"isBest":false,"modes":[5]},
+ {"id":"10101100","name":"Central Station, Sydney","disassembledName":"Central Station","type":"stop","coord":[-33.8840,151.2062],"matchQuality":1000,"isBest":true,"modes":[1,2,4,5,11]},
+ {"id":"poi1","name":"Central Park","type":"poi","coord":[-33.88,151.19],"matchQuality":700,"isBest":false}
+]}

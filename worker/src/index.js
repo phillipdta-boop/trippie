@@ -1,12 +1,14 @@
 // Trippie relay: a small JSON API in front of the TfNSW Open Data API.
 const ALLOWED = [/^https:\/\/phillipdta-boop\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
+import { stops, stopsNear } from './stops.js';
+
+/** Handlers: (url, env, ctx) => Promise<object>. */
 const routes = new Map([
   ['/api/health', async () => ({ ok: true })],
+  ['/api/stops', stops],
+  ['/api/stops/near', stopsNear],
 ]);
-
-/** Later modules add their handlers here: (url, env, ctx) => Promise<object>. */
-export function register(path, handler) { routes.set(path, handler); }
 
 export function json(body, status = 200, origin = null) {
   const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };

@@ -1,0 +1,5 @@
+{"version":"10.2.1.42","locations":[
+ {"id":"2000337","name":"Strathfield Station","disassembledName":"Strathfield Station","type":"stop","coord":[-33.8717,151.0942],"properties":{"distance":"412"},"modes":[1]},
+ {"id":"213511","name":"Strathfield Station, The Boulevarde, Stand A","type":"stop","coord":[-33.8721,151.0951],"properties":{"distance":"120"},"modes":[5]},
+ {"id":"x","name":"No coords","type":"stop"}
+]}

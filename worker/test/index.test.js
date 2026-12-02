@@ -46,6 +46,12 @@ describe('router', () => {
     expect(res.headers.get('Access-Control-Allow-Headers')).toContain('X-Trippie-Token');
   });
 
+  it('stops route is wired: empty q → 400 json', async () => {
+    const res = await worker.fetch(req('/api/stops?q='), env, ctx);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'missing_q', status: 400 });
+  });
+
   it('unknown route → 404 json', async () => {
     const res = await worker.fetch(req('/api/nope'), env, ctx);
     expect(res.status).toBe(404);
