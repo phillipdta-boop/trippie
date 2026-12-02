@@ -2,12 +2,15 @@
 const ALLOWED = [/^https:\/\/phillipdta-boop\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 import { stops, stopsNear } from './stops.js';
+import { trips, departures } from './journeys.js';
 
 /** Handlers: (url, env, ctx) => Promise<object>. */
 const routes = new Map([
   ['/api/health', async () => ({ ok: true })],
   ['/api/stops', stops],
   ['/api/stops/near', stopsNear],
+  ['/api/trips', trips],
+  ['/api/departures', departures],
 ]);
 
 export function json(body, status = 200, origin = null) {

@@ -52,6 +52,11 @@ describe('router', () => {
     expect(await res.json()).toEqual({ error: 'missing_q', status: 400 });
   });
 
+  it('trips and departures routes are wired', async () => {
+    expect((await worker.fetch(req('/api/trips'), env, ctx)).status).toBe(400);
+    expect((await worker.fetch(req('/api/departures'), env, ctx)).status).toBe(400);
+  });
+
   it('unknown route → 404 json', async () => {
     const res = await worker.fetch(req('/api/nope'), env, ctx);
     expect(res.status).toBe(404);

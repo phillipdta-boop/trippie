@@ -1,0 +1,8 @@
+{"version":"10.2.1.42","stopEvents":[
+ {"location":{"id":"2000340","disassembledName":"Central Station, Platform 16"},"departureTimePlanned":"2026-12-02T21:10:00Z",
+  "transportation":{"disassembledName":"T9","destination":{"name":"Gordon"},"product":{"class":1}},"properties":{"RealtimeTripId":"A"}},
+ {"location":{"id":"2000341","disassembledName":"Central Station, Platform 17"},"departureTimePlanned":"2026-12-02T21:02:00Z","departureTimeEstimated":"2026-12-02T21:06:00Z",
+  "transportation":{"disassembledName":"T1","destination":{"name":"Hornsby"},"product":{"class":1}},"properties":{"RealtimeTripId":"B"}},
+ {"location":{"id":"200070","disassembledName":"Central Station, Chalmers St, Stand D"},"departureTimePlanned":"2026-12-02T21:05:00Z","isCancelled":true,
+  "transportation":{"disassembledName":"301","destination":{"name":"Eastgardens"},"product":{"class":5}}}
+]}
