@@ -1,34 +1,220 @@
-{"version":"10.2.1.42","journeys":[
- {"legs":[
-  {"duration":1500,
-   "origin":{"id":"2000337","name":"Strathfield Station, Platform 3, Strathfield","disassembledName":"Strathfield Station, Platform 3","coord":[-33.8717,151.0942],"departureTimePlanned":"2026-12-02T21:00:00Z","departureTimeEstimated":"2026-12-02T21:03:00Z"},
-   "destination":{"id":"2000340","name":"Central Station, Platform 16, Sydney","disassembledName":"Central Station, Platform 16","coord":[-33.884,151.206],"arrivalTimePlanned":"2026-12-02T21:15:00Z","arrivalTimeEstimated":"2026-12-02T21:18:00Z"},
-   "transportation":{"number":"T9 Northern Line","disassembledName":"T9","destination":{"name":"Gordon via Central"},"product":{"class":1,"name":"Sydney Trains Network"},"properties":{"RealtimeTripId":"129C.1234.101.12.A.8.81234567"}},
-   "stopSequence":[
-     {"id":"2000337","disassembledName":"Strathfield Station, Platform 3","departureTimePlanned":"2026-12-02T21:00:00Z","departureTimeEstimated":"2026-12-02T21:03:00Z"},
-     {"id":"213110","disassembledName":"Burwood Station","arrivalTimePlanned":"2026-12-02T21:03:00Z","departureTimePlanned":"2026-12-02T21:03:30Z"},
-     {"id":"2000340","disassembledName":"Central Station, Platform 16","arrivalTimePlanned":"2026-12-02T21:15:00Z","arrivalTimeEstimated":"2026-12-02T21:18:00Z"}],
-   "coords":[[-33.8717,151.0942],[-33.877,151.104],[-33.884,151.206]]}
- ]},
- {"legs":[
-  {"duration":900,
-   "origin":{"id":"213511","name":"Strathfield Station, Stand A","disassembledName":"Strathfield Station, Stand A","departureTimePlanned":"2026-12-02T21:05:00Z"},
-   "destination":{"id":"2000337","disassembledName":"Burwood Station","arrivalTimePlanned":"2026-12-02T21:15:00Z"},
-   "transportation":{"number":"526","disassembledName":"526","destination":{"name":"Burwood"},"product":{"class":5,"name":"Sydney Buses Network"},"properties":{}},
-   "coords":[]},
-  {"duration":180,
-   "origin":{"id":"2000337","disassembledName":"Burwood Station","departureTimePlanned":"2026-12-02T21:15:00Z"},
-   "destination":{"id":"213110","disassembledName":"Burwood Station, Platform 2","arrivalTimePlanned":"2026-12-02T21:18:00Z"},
-   "transportation":{"product":{"class":100,"name":"footpath"}}},
-  {"duration":900,
-   "origin":{"id":"213110","disassembledName":"Burwood Station, Platform 2","departureTimePlanned":"2026-12-02T21:20:00Z"},
-   "destination":{"id":"2000340","disassembledName":"Central Station, Platform 18","arrivalTimePlanned":"2026-12-02T21:35:00Z"},
-   "transportation":{"disassembledName":"T2","destination":{"name":"City Circle"},"product":{"class":1},"properties":{"RealtimeTripId":"T2TRIP"}}}
- ]},
- {"legs":[
-  {"duration":900,"isCancelled":true,"realtimeStatus":["CANCELLED"],
-   "origin":{"id":"2000337","disassembledName":"Strathfield Station, Platform 4","departureTimePlanned":"2026-12-02T21:10:00Z"},
-   "destination":{"id":"2000340","disassembledName":"Central Station","arrivalTimePlanned":"2026-12-02T21:25:00Z"},
-   "transportation":{"disassembledName":"T1","destination":{"name":"Central"},"product":{"class":1},"properties":{"RealtimeTripId":"T1X"}}}
- ]}
-]}
+{
+ "version": "10.2.1.42",
+ "journeys": [
+  {
+   "legs": [
+    {
+     "duration": 1500,
+     "origin": {
+      "id": "2000337",
+      "name": "Strathfield Station, Platform 3, Strathfield",
+      "disassembledName": "Strathfield Station, Platform 3",
+      "coord": [
+       -33.8717,
+       151.0942
+      ],
+      "departureTimePlanned": "2026-12-02T21:00:00Z",
+      "departureTimeEstimated": "2026-12-02T21:03:00Z"
+     },
+     "destination": {
+      "id": "2000340",
+      "name": "Central Station, Platform 16, Sydney",
+      "disassembledName": "Central Station, Platform 16",
+      "coord": [
+       -33.884,
+       151.206
+      ],
+      "arrivalTimePlanned": "2026-12-02T21:15:00Z",
+      "arrivalTimeEstimated": "2026-12-02T21:18:00Z"
+     },
+     "transportation": {
+      "number": "T9 Northern Line",
+      "disassembledName": "T9",
+      "destination": {
+       "name": "Gordon via Central"
+      },
+      "product": {
+       "class": 1,
+       "name": "Sydney Trains Network"
+      },
+      "properties": {
+       "RealtimeTripId": "129C.1234.101.12.A.8.81234567"
+      }
+     },
+     "stopSequence": [
+      {
+       "id": "2000337",
+       "disassembledName": "Strathfield Station, Platform 3",
+       "departureTimePlanned": "2026-12-02T21:00:00Z",
+       "departureTimeEstimated": "2026-12-02T21:03:00Z"
+      },
+      {
+       "id": "213110",
+       "disassembledName": "Burwood Station",
+       "arrivalTimePlanned": "2026-12-02T21:03:00Z",
+       "departureTimePlanned": "2026-12-02T21:03:30Z"
+      },
+      {
+       "id": "2000340",
+       "disassembledName": "Central Station, Platform 16",
+       "arrivalTimePlanned": "2026-12-02T21:15:00Z",
+       "arrivalTimeEstimated": "2026-12-02T21:18:00Z"
+      }
+     ],
+     "coords": [
+      [
+       -33.8717,
+       151.0942
+      ],
+      [
+       -33.877,
+       151.104
+      ],
+      [
+       -33.884,
+       151.206
+      ]
+     ]
+    }
+   ],
+   "fare": {
+    "tickets": [
+     {
+      "id": "1",
+      "name": "Adult",
+      "person": "ADULT",
+      "priceBrutto": 4.2
+     },
+     {
+      "id": "2",
+      "name": "Child/Youth",
+      "person": "CHILD",
+      "priceBrutto": 2.1
+     },
+     {
+      "id": "3",
+      "name": "Senior/Pensioner",
+      "person": "SENIOR",
+      "priceBrutto": 2.5
+     },
+     {
+      "id": "4",
+      "name": "Concession",
+      "properties": {
+       "riderCategoryName": "Concession"
+      },
+      "priceBrutto": "2.10"
+     }
+    ]
+   }
+  },
+  {
+   "legs": [
+    {
+     "duration": 900,
+     "origin": {
+      "id": "213511",
+      "name": "Strathfield Station, Stand A",
+      "disassembledName": "Strathfield Station, Stand A",
+      "departureTimePlanned": "2026-12-02T21:05:00Z"
+     },
+     "destination": {
+      "id": "2000337",
+      "disassembledName": "Burwood Station",
+      "arrivalTimePlanned": "2026-12-02T21:15:00Z"
+     },
+     "transportation": {
+      "number": "526",
+      "disassembledName": "526",
+      "destination": {
+       "name": "Burwood"
+      },
+      "product": {
+       "class": 5,
+       "name": "Sydney Buses Network"
+      },
+      "properties": {}
+     },
+     "coords": []
+    },
+    {
+     "duration": 180,
+     "origin": {
+      "id": "2000337",
+      "disassembledName": "Burwood Station",
+      "departureTimePlanned": "2026-12-02T21:15:00Z"
+     },
+     "destination": {
+      "id": "213110",
+      "disassembledName": "Burwood Station, Platform 2",
+      "arrivalTimePlanned": "2026-12-02T21:18:00Z"
+     },
+     "transportation": {
+      "product": {
+       "class": 100,
+       "name": "footpath"
+      }
+     }
+    },
+    {
+     "duration": 900,
+     "origin": {
+      "id": "213110",
+      "disassembledName": "Burwood Station, Platform 2",
+      "departureTimePlanned": "2026-12-02T21:20:00Z"
+     },
+     "destination": {
+      "id": "2000340",
+      "disassembledName": "Central Station, Platform 18",
+      "arrivalTimePlanned": "2026-12-02T21:35:00Z"
+     },
+     "transportation": {
+      "disassembledName": "T2",
+      "destination": {
+       "name": "City Circle"
+      },
+      "product": {
+       "class": 1
+      },
+      "properties": {
+       "RealtimeTripId": "T2TRIP"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "duration": 900,
+     "isCancelled": true,
+     "realtimeStatus": [
+      "CANCELLED"
+     ],
+     "origin": {
+      "id": "2000337",
+      "disassembledName": "Strathfield Station, Platform 4",
+      "departureTimePlanned": "2026-12-02T21:10:00Z"
+     },
+     "destination": {
+      "id": "2000340",
+      "disassembledName": "Central Station",
+      "arrivalTimePlanned": "2026-12-02T21:25:00Z"
+     },
+     "transportation": {
+      "disassembledName": "T1",
+      "destination": {
+       "name": "Central"
+      },
+      "product": {
+       "class": 1
+      },
+      "properties": {
+       "RealtimeTripId": "T1X"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

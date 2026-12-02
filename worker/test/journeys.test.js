@@ -46,6 +46,19 @@ describe('normaliseJourney', () => {
   });
 });
 
+describe('fares', () => {
+  it('journey fare parsed per rider type', () => {
+    expect(direct.fare).toEqual({ adult: 4.2, child: 2.1, concession: 2.1, senior: 2.5 });
+  });
+  it('no tickets → fare null', () => {
+    expect(withChange.fare).toBeNull();
+  });
+  it('scholar counts as child, unknown riders ignored', () => {
+    const j = normaliseJourney({ ...fx('trip.json').journeys[1], fare: { tickets: [{ person: 'SCHOLAR', priceBrutto: 1.5 }, { person: 'DOG', priceBrutto: 9 }] } });
+    expect(j.fare).toEqual({ adult: null, child: 1.5, concession: null, senior: null });
+  });
+});
+
 describe('normaliseDeparture', () => {
   it('maps a stop event', () => {
     const d = normaliseDeparture(fx('departure_mon.json').stopEvents[1]);

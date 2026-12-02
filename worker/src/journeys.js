@@ -38,6 +38,23 @@ function normaliseLeg(leg) {
   };
 }
 
+const RIDER = { ADULT: 'adult', CHILD: 'child', SCHOLAR: 'child', SENIOR: 'senior', CONCESSION: 'concession' };
+const RIDER_NAME = { adult: 'adult', 'child/youth': 'child', child: 'child', concession: 'concession', 'senior/pensioner': 'senior', senior: 'senior' };
+
+/** Opal fare per rider type from the planner's ticket list (AUD), or null when none is given. */
+export function normaliseFare(raw) {
+  const tickets = raw.fare?.tickets;
+  if (!Array.isArray(tickets) || tickets.length === 0) return null;
+  const out = { adult: null, child: null, concession: null, senior: null };
+  for (const t of tickets) {
+    const rider = RIDER[String(t.person || '').toUpperCase()]
+      || RIDER_NAME[String(t.properties?.riderCategoryName || t.name || '').toLowerCase()];
+    const price = Number(t.priceBrutto);
+    if (rider && Number.isFinite(price) && out[rider] == null) out[rider] = price;
+  }
+  return out;
+}
+
 export function normaliseJourney(raw) {
   const legs = (raw.legs || []).map(normaliseLeg);
   const ride = legs.filter((l) => l.mode !== 'walk');
@@ -54,6 +71,7 @@ export function normaliseJourney(raw) {
     delayMin,
     cancelled: legs.some((l) => l.cancelled),
     legs,
+    fare: normaliseFare(raw),
   };
 }
 
