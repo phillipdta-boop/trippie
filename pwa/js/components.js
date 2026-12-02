@@ -2,6 +2,7 @@
 import { esc, h, openOverlay, toast } from './ui.js';
 import { clock, countdown, formatDelay, linePill, money, departAt } from './format.js';
 import { addLog, loadSettings, RIDERS } from './fares.js';
+import { estimateFare } from './opal.js';
 
 export function pill(line, mode) {
   if (!line) return '';
@@ -18,7 +19,8 @@ export function where(j) {
 
 export const ridingLegs = (j) => j.legs.filter((l) => l.mode !== 'walk');
 export const journeyPills = (j) => ridingLegs(j).map((l) => pill(l.line, l.mode)).join('<span class="muted">›</span>');
-export const fareFor = (j) => (j.fare ? j.fare[loadSettings().rider] : null);
+// TfNSW's fare when it gives one, otherwise our Opal estimate from the published tables
+export const fareFor = (j) => (j.fare || estimateFare(j))?.[loadSettings().rider] ?? null;
 
 export function delayHtml(j) {
   if (j.cancelled) return '<span class="late">Cancelled</span>';

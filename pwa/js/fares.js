@@ -13,6 +13,7 @@ export const DEFAULT_CAPS = {
 export const RIDERS = { adult: 'Adult', child: 'Child/Youth', concession: 'Concession', senior: 'Senior/Pensioner' };
 
 // NSW public holidays (Opal charges the weekend cap). Add next year's dates when they're announced.
+export const isHoliday = (ymd) => HOLIDAYS.has(ymd);
 const HOLIDAYS = new Set([
   '2026-01-01', '2026-01-26', '2026-04-03', '2026-04-04', '2026-04-05', '2026-04-06', '2026-04-25',
   '2026-06-08', '2026-10-05', '2026-12-25', '2026-12-26', '2026-12-28',
