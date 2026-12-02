@@ -36,7 +36,7 @@ describe('tripRow (compact saved-trip banner on home)', async () => {
     expect(a.textContent).toContain('Home <b>to</b> work');
     expect(d.querySelector('b')).toBeNull();
     expect(a.querySelector('.pill').textContent).toBe('T9');
-    expect(a.querySelector('.trow-count').textContent).toMatch(/^4\s*min$/);
+    expect(a.querySelector('.trow-count').textContent).toMatch(/^4\s+mins$/);
     expect(a.textContent).toContain('Platform 4');
   });
   it('a disruption shows as a small marker, not the full banner', () => {
@@ -87,5 +87,19 @@ describe('departureRow (trip screen, TripView-style)', async () => {
     const row = departureRow(j({ cancelled: true }), NOW);
     expect(row.classList.contains('cancelled')).toBe(true);
     expect(row.querySelector('.drow-status').textContent).toContain('Cancelled');
+  });
+});
+
+describe('departureRow fare', async () => {
+  const { departureRow } = await import('../js/components.js');
+  const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
+  it('shows the Opal fare for the journey', () => {
+    const j = {
+      id: 'j1', changes: 0, delayMin: 0, cancelled: false, fare: { adult: 4.34, child: 2.17, concession: 2.17, senior: 2.17 },
+      depart: { id: 'A', name: 'Central Station', planned: at('09:42'), platform: '18' },
+      arrive: { id: 'B', name: 'Parramatta Station', planned: at('10:10') },
+      legs: [{ mode: 'train', line: 'T1', from: { planned: at('09:42') }, to: { planned: at('10:10') }, path: [] }],
+    };
+    expect(departureRow(j, Date.parse(at('09:30'))).querySelector('.drow-fare').textContent).toBe('$4.34');
   });
 });

@@ -41,20 +41,26 @@ export function countdownHtml(j, now = Date.now()) {
 export function tripRow({ trip, journeys, alerts = [], stale = false, error = null }) {
   const next = journeys ? nextJourney(journeys) : null;
   const href = `#/trip/${encodeURIComponent(trip.from.id)}/${encodeURIComponent(trip.to.id)}`;
-  const flag = alerts.length ? `<span class="trow-alert" data-alert data-sev="${esc(alerts[0].severity)}" role="img" aria-label="Disruption: ${esc(alerts[0].title)}">⚠</span>` : '';
-  let sub, count = '';
+  const flag = alerts.length ? `<span class="trow-alert" data-alert data-sev="${esc(alerts[0].severity)}" role="img" aria-label="Disruption: ${esc(alerts[0].title)}" title="${esc(alerts[0].title)}">⚠</span>` : '';
+  let sub, count = '', accent = 'var(--line)';
   if (next) {
-    const pills = [...new Map(ridingLegs(next).map((l) => [`${l.mode}|${l.line}`, l])).values()].slice(0, 2).map((l) => pill(l.line, l.mode)).join('');
+    const ride = ridingLegs(next);
+    if (ride[0]) accent = linePill(ride[0].line, ride[0].mode).color;
+    const pills = [...new Map(ride.map((l) => [`${l.mode}|${l.line}`, l])).values()].slice(0, 2).map((l) => pill(l.line, l.mode)).join('');
     const c = countdown(departAt(next));
-    count = c.value === 'Now' ? '<div class="trow-count now">Now</div>' : `<div class="trow-count">${esc(c.value)}<small>${esc(c.unit)}</small></div>`;
-    sub = `${pills}<span class="num">${clock(departAt(next))}</span>${where(next) ? ` · ${esc(where(next))}` : ''} · ${delayHtml(next)}`;
+    count = c.value === 'Now'
+      ? '<div class="trow-count now">Now</div>'
+      : `<div class="trow-count"><span class="num">${esc(c.value)}</span> <small>${esc(c.unit === 'min' && c.value !== '1' ? 'mins' : c.unit)}</small></div>`;
+    const d = formatDelay(next.delayMin);
+    const status = d.tone === 'ok' || d.tone === 'muted' ? '' : `<span class="${d.tone}">${esc(d.text)}</span>`;
+    sub = `${pills}<span><span class="num">${clock(departAt(next))}</span>${where(next) ? ` · ${esc(where(next))}` : ''}</span>${status ? `<span class="trow-dot">·</span>${status}` : ''}`;
   } else {
-    sub = `<span class="muted">${journeys === null ? 'Loading…' : error ? 'Can’t load live times' : 'No services right now'}</span>`;
+    sub = `<span>${journeys === null ? 'Loading…' : error ? 'Can’t load live times' : 'No services right now'}</span>`;
   }
-  return `<a class="trow" href="${href}" data-trip="${esc(trip.id)}">
-    <div class="trow-main"><div class="trow-name">${esc(trip.name)}</div>
-      <div class="trow-sub">${flag}${sub}${stale ? ' <span class="stale">· not updated</span>' : ''}</div></div>
-    ${count}<span class="trow-chev" aria-hidden="true">›</span></a>`;
+  return `<a class="trow" href="${href}" data-trip="${esc(trip.id)}" style="--accent:${accent}">
+    <div class="trow-main"><div class="trow-name"><span>${esc(trip.name)}</span>${flag}</div>
+      <div class="trow-sub">${sub}${stale ? '<span class="stale">not updated</span>' : ''}</div></div>
+    ${count}</a>`;
 }
 
 /** Banner for alerts that affect a trip. Tapping toggles the full text. Returns '' when none. */
@@ -116,6 +122,7 @@ export function departureRow(j, now = Date.now()) {
   const count = c.value === 'Now' || c.value === 'Gone' ? 'Now'
     : c.unit === 'min' ? `${esc(c.value)} <small>${c.value === '1' ? 'min' : 'mins'}</small>` : `${esc(c.value)} <small>${esc(c.unit)}</small>`;
   const d = j.cancelled ? { tone: 'late', text: 'Cancelled' } : formatDelay(j.delayMin);
+  const fare = fareFor(j);
   const plat = j.depart.platform ? ` ${ride[0]?.mode === 'bus' ? 'Stand' : 'Platform'} ${j.depart.platform}` : '';
   const pills = [...new Map(ride.map((l) => [`${l.mode}|${l.line}`, l])).values()].map((l) => pill(l.line, l.mode)).join('');
   return h(`<a class="drow${j.cancelled ? ' cancelled' : ''}" href="#/journey/${encodeURIComponent(j.id)}">
@@ -123,7 +130,7 @@ export function departureRow(j, now = Date.now()) {
     <div class="drow-mid">
       <div class="drow-where">${esc(shortName(j.depart.name) + plat)}</div>
       <div class="drow-time num">${clock(departAt(j))}</div>
-      <div class="drow-status"><i class="dot ${d.tone}"></i><span class="${d.tone}">${esc(d.text)}</span></div>
+      <div class="drow-status"><i class="dot ${d.tone}"></i><span class="${d.tone}">${esc(d.text)}</span>${fare != null && !j.cancelled ? `<span class="drow-fare">${money(fare)}</span>` : ''}</div>
     </div>
     <div class="drow-end">
       <div class="drow-dest">${esc(shortName(j.arrive.name))}</div>
