@@ -4,6 +4,7 @@ const ALLOWED = [/^https:\/\/phillipdta-boop\.github\.io$/, /^http:\/\/(localhos
 import { stops, stopsNear } from './stops.js';
 import { trips, departures } from './journeys.js';
 import { alerts } from './alerts.js';
+import { vehicles, vehicle } from './realtime.js';
 
 /** Handlers: (url, env, ctx) => Promise<object>. */
 const routes = new Map([
@@ -13,6 +14,8 @@ const routes = new Map([
   ['/api/trips', trips],
   ['/api/departures', departures],
   ['/api/alerts', alerts],
+  ['/api/vehicles', vehicles],
+  ['/api/vehicle', vehicle],
 ]);
 
 export function json(body, status = 200, origin = null) {

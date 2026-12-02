@@ -63,6 +63,11 @@ describe('router', () => {
     expect(await res.json()).toEqual({ alerts: [] });
   });
 
+  it('vehicle routes are wired', async () => {
+    expect((await worker.fetch(req('/api/vehicles?mode=bus'), env, ctx)).status).toBe(400);
+    expect((await worker.fetch(req('/api/vehicle?mode=train'), env, ctx)).status).toBe(400);
+  });
+
   it('unknown route → 404 json', async () => {
     const res = await worker.fetch(req('/api/nope'), env, ctx);
     expect(res.status).toBe(404);
