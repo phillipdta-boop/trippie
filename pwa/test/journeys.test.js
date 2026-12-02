@@ -44,3 +44,15 @@ describe('nextPageAt', () => {
     expect(nextPageAt([])).toBeNull();
   });
 });
+
+describe('earlier services (searching ones that have already left)', async () => {
+  const { earlierPageAt } = await import('../js/journeys.js');
+  it('mergeJourneys keeps services that left after `since`', () => {
+    const list = mergeJourneys([J('old', '09:30'), J('older', '08:30'), J('a', '09:42')], [], NOW, Date.parse(at('09:00')));
+    expect(list.map((j) => j.id)).toEqual(['old', 'a']);
+  });
+  it('earlierPageAt: an hour before the earliest departure shown, or before now when the list is empty', () => {
+    expect(earlierPageAt([J('a', '09:42'), J('b', '09:30')], NOW)).toBe(at('08:30'));
+    expect(earlierPageAt([], NOW)).toBe(at('08:40'));
+  });
+});

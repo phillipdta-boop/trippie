@@ -6,7 +6,7 @@ import { clock, countdown, formatDelay, money, departAt, linePill } from '../for
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { modeNoun, tripModes, kindById } from '../modes.js';
 import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor, legCard, backLink } from '../components.js';
-import { mergeJourneys, nextPageAt } from '../journeys.js';
+import { mergeJourneys, nextPageAt, earlierPageAt } from '../journeys.js';
 import { cachedJourneys, storeJourneys, tripKey } from '../tripcache.js';
 import { servicesFor, mergeServices, withChoices, stepPick, tightenAll } from '../connections.js';
 
@@ -37,10 +37,38 @@ registerScreen('trip', {
     let gone = false;
     const listEl = el.querySelector('#list');
     const footer = h('<div class="jlist-foot muted" aria-live="polite"></div>');
+    // Earlier services: each tap looks an hour further back; those that have left stay listed (greyed).
+    let since; // undefined: only services still to leave
+    const merge = (a, b) => mergeJourneys(a, b, Date.now(), since);
+    const earlierBtn = h('<button type="button" class="earlier-btn">Show earlier services</button>');
+    let loadingEarlier = false;
+    earlierBtn.onclick = async () => {
+      if (loadingEarlier) return;
+      loadingEarlier = true;
+      earlierBtn.textContent = 'Loading earlier services…';
+      // the hour before the earliest shown, as two half hours (one answer holds about half an hour of trains)
+      const at = earlierPageAt(list);
+      const half = new Date(Date.parse(at) + 1800000).toISOString();
+      const rs = await Promise.all([at, half].map((t) => api.get('/api/trips', { from, to, modes, at: t })));
+      loadingEarlier = false;
+      if (gone) return;
+      const js = rs.flatMap((x) => x.data?.journeys || []);
+      const r = { error: rs.every((x) => x.error) ? rs[0].error : null };
+      const before = list.length;
+      const view = document.getElementById('view');
+      const h0 = view.scrollHeight;
+      since = Math.min(since ?? Infinity, Date.parse(at));
+      remember(js);
+      list = merge(list, js);
+      draw();
+      view.scrollTop += view.scrollHeight - h0; // keep the rows you were looking at in place
+      earlierBtn.textContent = r.error && !js.length ? 'Couldn’t load earlier services. Tap to try again.'
+        : list.length === before ? 'No earlier services found. Tap to look further back.' : 'Show earlier services';
+    };
     const draw = () => {
       if (!list.length) return;
-      list = mergeJourneys(list, []);
-      listEl.replaceChildren(...list.map((j) => departureRow(j)), footer);
+      list = merge(list, []);
+      listEl.replaceChildren(earlierBtn, ...list.map((j) => departureRow(j)), footer);
     };
     const remember = (js) => js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
     const subLine = (js, note) => `${esc(js[0].depart.name)} → ${esc(js[0].arrive.name)}${note ? ` <span class="${note.cls}">· ${note.text}</span>` : ''}`;
@@ -51,7 +79,7 @@ registerScreen('trip', {
     if (cached) {
       remember(cached);
       list = cached;
-      el.querySelector('#sub').innerHTML = subLine(cached, { cls: 'muted', text: 'Updating live times…' });
+      el.querySelector('#sub').innerHTML = subLine(cached);
       draw();
     }
 
@@ -92,7 +120,7 @@ registerScreen('trip', {
         const base = list.filter((j) => !j.tight);
         const extra = tightenAll(base, (leg) => pairs.get(pairKey(leg))?.services || null);
         remember(extra);
-        list = mergeJourneys(base, extra);
+        list = merge(base, extra);
         draw();
       } catch (e) { console.warn('quick changes', e); } finally { tightening = false; }
     };
@@ -105,15 +133,15 @@ registerScreen('trip', {
       const js = r.data?.journeys || [];
       if (!js.length && !list.length) { listEl.innerHTML = `<p class="muted">${r.error ? `Can’t load live times (${esc(r.error)}).` : 'No services found right now.'}</p>`; return; }
       if (!js.length && r.error) { // live times failed: keep showing last time's, and say so
-        el.querySelector('#sub').innerHTML = subLine(list, { cls: 'stale', text: 'not updated' });
+        el.querySelector('#sub').innerHTML = subLine(list, { cls: 'stale', text: 'Offline' });
         return;
       }
-      if (js.length) el.querySelector('#sub').innerHTML = subLine(js, r.stale ? { cls: 'stale', text: 'not updated' } : null);
+      if (js.length) el.querySelector('#sub').innerHTML = subLine(js, r.stale ? { cls: 'stale', text: 'Offline' } : null);
       el.querySelector('#bn').innerHTML = banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, js.length ? js : list)));
       wireBanners(el.querySelector('#bn'));
       remember(js);
       // live times replace last time's (a service that's gone from the live list goes from here too)
-      list = mergeJourneys(r.stale ? list : list.filter((j) => !j.cached), js);
+      list = merge(r.stale ? list : list.filter((j) => !j.cached), js);
       if (!r.stale) storeJourneys(key, list);
       draw();
       setTimeout(maybeMore, 50);
@@ -130,7 +158,7 @@ registerScreen('trip', {
       const js = r.data?.journeys || [];
       const before = list.length;
       remember(js);
-      list = mergeJourneys(list, js);
+      list = merge(list, js);
       if (r.error && !js.length) { footer.textContent = 'Couldn’t load more. Scroll to try again.'; return; }
       if (list.length === before) { exhausted = true; footer.textContent = 'No more services found.'; return; }
       footer.textContent = '';
@@ -273,7 +301,7 @@ registerScreen('departures', {
       if (!alive()) return;
       const ds = r.data?.departures || [];
       const list = el.querySelector('#list');
-      if (r.stale) el.querySelector('#sub').innerHTML = '<span class="stale">Not updated</span>';
+      if (r.stale) el.querySelector('#sub').innerHTML = '<span class="stale">Offline</span>';
       if (!ds.length) { list.innerHTML = `<p class="muted">${r.error ? `Can’t load departures (${esc(r.error)}).` : 'No departures found.'}</p>`; return; }
       list.innerHTML = ds.map((d) => {
         const c = countdown(d.estimated || d.planned);

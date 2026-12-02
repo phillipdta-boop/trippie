@@ -73,6 +73,12 @@ export const isVoiceSupported = () => !!Recognition();
 // before that hears nothing. So only one session is ever open, and a new one waits until the last has
 // reported its end (or 1.5 s, in case it never does).
 const RELEASE_WAIT_MS = 1500;
+// iOS often ends a session at once, hearing nothing, when the mic was in use a moment before.
+// A session that dies that fast is restarted quietly (twice at most) instead of failing.
+const QUICK_FAIL_MS = 1500;
+const QUICK_RETRIES = 2;
+const RETRY_DELAY_MS = 300;
+const PERMISSION = new Set(['not-allowed', 'service-not-allowed']);
 let current = null;   // the session that is listening
 let busy = null;      // promise that settles when the last session has let go of the mic
 
@@ -85,6 +91,7 @@ export function startListening({ onResult, onError, onEnd }) {
   if (!R) { onError?.('unsupported'); return () => {}; }
   let cancelled = false;
   let rec = null;
+  let retries = 0;
   if (current) { const old = current; current = null; old.cancel(); }
 
   const begin = () => {
@@ -94,20 +101,32 @@ export function startListening({ onResult, onError, onEnd }) {
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 1;
+    const startedAt = Date.now();
+    let heardAny = false;
+    let held = null; // an error from a session we may retry: reported only if we don't
     let released;
     const done = new Promise((r) => { released = r; setTimeout(r, RELEASE_WAIT_MS); });
     busy = done;
     done.then(() => { if (busy === done) busy = null; });
     rec.onresult = (e) => {
       if (cancelled) return;
+      heardAny = true;
       const r = e.results[e.results.length - 1];
       onResult?.(r[0].transcript, r.isFinal);
     };
-    rec.onerror = (e) => { if (!cancelled && e.error !== 'aborted') onError?.(e.error || 'error'); };
+    const quick = () => !heardAny && Date.now() - startedAt < QUICK_FAIL_MS && retries < QUICK_RETRIES;
+    rec.onerror = (e) => {
+      if (cancelled || e.error === 'aborted') return;
+      const code = e.error || 'error';
+      if (!PERMISSION.has(code) && quick()) held = code; else onError?.(code);
+    };
     rec.onend = () => {
       released();
       if (current?.rec === rec) current = null;
-      if (!cancelled) onEnd?.();
+      if (cancelled) return;
+      if (quick() && (held || !heardAny)) { retries++; setTimeout(begin, RETRY_DELAY_MS); return; }
+      if (held) onError?.(held);
+      onEnd?.();
     };
     current = { rec, cancel: () => stop('abort') };
     try { rec.start(); } catch { released(); current = null; if (!cancelled) onError?.('start_failed'); }

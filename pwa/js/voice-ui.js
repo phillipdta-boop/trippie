@@ -61,7 +61,7 @@ export function openVoice() {
   const use = (text) => {
     if (acted || !text.trim()) return;
     acted = true;
-    stop('stop');
+    stop(); // abort: we have the words, and it frees the mic at once for the next search
     act(text, close, kind);
   };
   const fallback = (why) => {

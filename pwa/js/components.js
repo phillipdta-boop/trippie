@@ -59,7 +59,7 @@ export function tripRow({ trip, journeys, alerts = [], stale = false, error = nu
   }
   return `<a class="trow" href="${href}" data-trip="${esc(trip.id)}" style="--accent:${accent}">
     <div class="trow-main"><div class="trow-name"><span>${esc(trip.name)}</span>${flag}</div>
-      <div class="trow-sub">${sub}${stale ? '<span class="stale">not updated</span>' : ''}</div></div>
+      <div class="trow-sub">${sub}${stale ? '<span class="stale">Offline</span>' : ''}</div></div>
     ${count}</a>`;
 }
 
@@ -126,13 +126,16 @@ export function departureRow(j, now = Date.now()) {
   const first = ride[0];
   const color = first ? linePill(first.line, first.mode).color : 'var(--surface-2)';
   const c = countdown(departAt(j), now);
-  const count = c.value === 'Now' || c.value === 'Gone' ? 'Now'
+  const agoMin = Math.round((now - Date.parse(departAt(j))) / 60000);
+  const past = agoMin > 1; // left over a minute ago (shown when you look at earlier services)
+  const ago = agoMin >= 60 ? `${Math.floor(agoMin / 60)} h ${agoMin % 60} min ago` : `${agoMin} min ago`;
+  const count = past ? `Left <small>${ago}</small>` : c.value === 'Now' || c.value === 'Gone' ? 'Now'
     : c.unit === 'min' ? `${esc(c.value)} <small>${c.value === '1' ? 'min' : 'mins'}</small>` : `${esc(c.value)} <small>${esc(c.unit)}</small>`;
   const d = j.cancelled ? { tone: 'late', text: 'Cancelled' } : formatDelay(j.delayMin);
   const fare = fareFor(j);
   const plat = j.depart.platform ? ` ${ride[0]?.mode === 'bus' ? 'Stand' : 'Platform'} ${j.depart.platform}` : '';
   const pills = [...new Map(ride.map((l) => [`${l.mode}|${l.line}`, l])).values()].map((l) => pill(l.line, l.mode)).join('');
-  return h(`<a class="drow${j.cancelled ? ' cancelled' : ''}" href="#/journey/${encodeURIComponent(j.id)}">
+  return h(`<a class="drow${j.cancelled ? ' cancelled' : ''}${past ? ' past' : ''}" href="#/journey/${encodeURIComponent(j.id)}">
     <div class="drow-count num" style="background:${color}">${count}</div>
     <div class="drow-mid">
       <div class="drow-where">${esc(shortName(j.depart.name) + plat)}</div>

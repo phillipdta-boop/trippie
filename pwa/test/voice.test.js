@@ -99,6 +99,41 @@ describe('startListening', () => {
     startListening({})('stop');
     expect(made[0].log).toEqual(['start', 'stop']);
   });
+  it('a session that dies straight away with nothing heard (mic still busy) is quietly retried', async () => {
+    vi.useFakeTimers();
+    const got = [];
+    startListening({ onError: (c) => got.push('error:' + c), onResult: (t) => got.push(t), onEnd: () => got.push('end') });
+    await vi.advanceTimersByTimeAsync(200);
+    made[0].onerror({ error: 'audio-capture' });
+    made[0].onend();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(made).toHaveLength(2);
+    expect(made[1].log).toEqual(['start']);
+    made[1].onresult({ results: [Object.assign([{ transcript: 'central to parramatta' }], { isFinal: true })] });
+    expect(got).toEqual(['central to parramatta']);
+  });
+  it('gives up after two quick retries and reports it', async () => {
+    vi.useFakeTimers();
+    const got = [];
+    startListening({ onError: (c) => got.push('error:' + c), onEnd: () => got.push('end') });
+    for (let k = 0; k < 3; k++) {
+      await vi.advanceTimersByTimeAsync(100);
+      made[k].onend();
+      await vi.advanceTimersByTimeAsync(400);
+    }
+    expect(made).toHaveLength(3);
+    expect(got).toEqual(['end']);
+  });
+  it('a session that listened for a while and heard nothing is not retried', async () => {
+    vi.useFakeTimers();
+    const got = [];
+    startListening({ onEnd: () => got.push('end') });
+    await vi.advanceTimersByTimeAsync(5000);
+    made[0].onend();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(made).toHaveLength(1);
+    expect(got).toEqual(['end']);
+  });
   it('no callbacks after stop, and our own "aborted" error is never reported', () => {
     const got = [];
     const stop = startListening({ onError: (c) => got.push(c), onResult: (t) => got.push(t), onEnd: () => got.push('end') });

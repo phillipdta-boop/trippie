@@ -202,3 +202,31 @@ describe('legCard: a ride on the journey screen, styled like the trip list rows'
     expect(render(legCard(leg, 2, { moved: true })).querySelector('.lcard').classList.contains('moved')).toBe(true);
   });
 });
+
+describe('tripRow when the background refresh fails', async () => {
+  const { tripRow } = await import('../js/components.js');
+  const soon = new Date(Date.now() + 5 * 60000).toISOString();
+  const trip = { id: 't', name: 'Home', from: { id: 'A', name: 'A' }, to: { id: 'B', name: 'B' } };
+  const journey = { id: 'j', changes: 0, delayMin: 0, cancelled: false, depart: { id: 'A', name: 'A', planned: soon }, arrive: { id: 'B', name: 'B', planned: soon },
+    legs: [{ mode: 'train', line: 'T1', from: { planned: soon }, to: { planned: soon }, path: [] }] };
+  it('says "Offline" quietly; nothing while refreshing normally', () => {
+    expect(render(tripRow({ trip, journeys: [journey], stale: true })).querySelector('.stale').textContent).toBe('Offline');
+    expect(render(tripRow({ trip, journeys: [journey] })).textContent).not.toMatch(/updated|offline/i);
+  });
+});
+
+describe('departureRow for a service that has already left', async () => {
+  const { departureRow } = await import('../js/components.js');
+  const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
+  const j = { id: 'j', changes: 0, delayMin: 0, cancelled: false,
+    depart: { id: 'A', name: 'Strathfield Station', planned: at('09:28'), platform: '5' }, arrive: { id: 'B', name: 'Wynyard Station', planned: at('09:50') },
+    legs: [{ mode: 'train', line: 'T9', from: { planned: at('09:28') }, to: { planned: at('09:50') }, path: [] }] };
+  it('greyed, with "Left" and how long ago instead of a countdown', () => {
+    const row = departureRow(j, Date.parse(at('09:40')));
+    expect(row.classList.contains('past')).toBe(true);
+    expect(row.querySelector('.drow-count').textContent.replace(/\s+/g, ' ').trim()).toBe('Left 12 min ago');
+  });
+  it('a service leaving now is not "past"', () => {
+    expect(departureRow(j, Date.parse(at('09:28'))).classList.contains('past')).toBe(false);
+  });
+});
