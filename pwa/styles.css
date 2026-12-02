@@ -81,7 +81,7 @@ input.text:focus { border-color: var(--amber); }
 .next { background: var(--surface); border-radius: var(--radius); padding: 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 16px; align-items: center; cursor: pointer; }
 .count { font-size: 54px; line-height: .9; font-weight: 750; letter-spacing: -0.045em; grid-row: span 2; font-variant-numeric: tabular-nums; min-width: 1.6ch; }
 .count small { font-size: 17px; font-weight: 600; letter-spacing: 0; margin-left: 3px; color: var(--muted); }
-.count.now { color: var(--amber); font-size: 40px; }
+.count.now { color: var(--amber); font-size: 32px; letter-spacing: -0.03em; }
 .next .when { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .next .meta { color: var(--muted); font-size: 14px; }
 .next .log { grid-row: span 2; }
@@ -167,3 +167,4 @@ h3.section { font-size: 15px; color: var(--muted); font-weight: 600; margin: 18p
 
 #toast { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 84px); transform: translateX(-50%); z-index: 2000;
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 15px; max-width: 90%; }
+.more-link { display: block; color: var(--muted); font-size: 14px; padding: 8px 4px 0; }

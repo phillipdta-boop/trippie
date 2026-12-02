@@ -40,6 +40,10 @@ describe('normaliseJourney', () => {
     expect(leg.stops.map((s) => s.name)).toEqual(['Strathfield Station', 'Burwood Station', 'Central Station']);
     expect(leg.stops[1]).toMatchObject({ planned: '2026-12-02T21:03:00Z', estimated: null });
   });
+  it('points carry lat/lon when the planner gives coords, null otherwise', () => {
+    expect(direct.depart).toMatchObject({ lat: -33.8717, lon: 151.0942 });
+    expect(direct.legs[0].stops[1]).toMatchObject({ lat: null, lon: null });
+  });
   it('journey id is stable for the same service', () => {
     expect(direct.id).toBe(normaliseJourney(fx('trip.json').journeys[0]).id);
     expect(direct.id).not.toBe(withChange.id);

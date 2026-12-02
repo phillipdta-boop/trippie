@@ -4,7 +4,7 @@ const VERSION = '1796209914196';
 const CACHE = 'trippie-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/core.js', './js/api.js', './js/ui.js', './js/store.js', './js/format.js',
-  './js/alerts.js', './js/fares.js', './js/geo.js', './js/network.js', './js/voice.js', './js/voice-ui.js', './js/map.js',
+  './js/alerts.js', './js/fares.js', './js/geo.js', './js/network.js', './js/voice.js', './js/voice-ui.js', './js/map.js', './js/components.js', './data/network.json',
   './js/screens/home.js', './js/screens/edit.js', './js/screens/trip.js', './js/screens/track.js',
   './js/screens/fare.js', './js/screens/settings.js',
   './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css',

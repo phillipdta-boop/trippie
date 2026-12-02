@@ -47,7 +47,7 @@ function leg(svc, a, b) {
     origin: { ...stop(a, dir === 1 ? 4 : 1), departureTimePlanned: iso(t(a)), departureTimeEstimated: est(a) },
     destination: { ...stop(b, dir === 1 ? 3 : 2), arrivalTimePlanned: iso(t(b)), arrivalTimeEstimated: est(b) },
     transportation: { number: 'T1 North Shore & Western Line', disassembledName: 'T1', destination: { name: dir === 1 ? 'Hornsby via Wynyard' : 'Emu Plains' }, product: { class: 1 }, properties: { RealtimeTripId: svc.tripId } },
-    stopSequence: idx.map((i) => ({ id: LINE[i].id, disassembledName: LINE[i].name, arrivalTimePlanned: iso(t(i)), arrivalTimeEstimated: est(i), departureTimePlanned: iso(t(i) + 30000) })),
+    stopSequence: idx.map((i) => ({ id: LINE[i].id, disassembledName: LINE[i].name, coord: [LINE[i].lat, LINE[i].lon], arrivalTimePlanned: iso(t(i)), arrivalTimeEstimated: est(i), departureTimePlanned: iso(t(i) + 30000) })),
     coords: pathBetween(a, b),
   };
 }

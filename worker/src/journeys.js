@@ -15,7 +15,8 @@ function point(loc, which) {
   const useArr = which === 'arr' || (which === 'stop' && loc.arrivalTimePlanned);
   const planned = useArr ? loc.arrivalTimePlanned : loc.departureTimePlanned;
   const estimated = useArr ? loc.arrivalTimeEstimated : loc.departureTimeEstimated;
-  return { id: String(loc.id ?? ''), name, platform, planned: planned ?? null, estimated: estimated ?? null };
+  const [lat, lon] = Array.isArray(loc.coord) ? loc.coord : [null, null];
+  return { id: String(loc.id ?? ''), name, platform, planned: planned ?? null, estimated: estimated ?? null, lat: lat ?? null, lon: lon ?? null };
 }
 
 const minutesBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000);

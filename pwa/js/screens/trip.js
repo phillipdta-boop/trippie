@@ -1,0 +1,120 @@
+// Journeys between two stops, one journey's detail, and a stop's departures board.
+import { api, registerScreen, startPolling, journeyCache, go } from '../core.js';
+import { esc, h } from '../ui.js';
+import { listTrips } from '../store.js';
+import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
+import { alertsForTrip, tripContext } from '../alerts.js';
+import { pill, journeyRow, banner, wireBanners, openLogTrip, fareFor } from '../components.js';
+
+let stop = () => {};
+const back = (label = 'Back', href = '#/') => `<a class="back" href="${href}">‹ ${esc(label)}</a>`;
+const savedTripFor = (fromId, toId) => listTrips().find((t) => t.from.id === fromId && t.to.id === toId) || null;
+const TRACKABLE = new Set(['train', 'metro', 'bus']);
+
+registerScreen('trip', {
+  tab: 'home',
+  render(el, { from, to }) {
+    const saved = savedTripFor(from, to);
+    el.append(h(`<div>${back('Trips')}<h1 class="title" id="ttl">${esc(saved?.name || 'Journeys')}</h1><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
+    let alerts = [];
+    const load = async () => {
+      const [r, a] = await Promise.all([api.get('/api/trips', { from, to }), alerts.length ? null : api.get('/api/alerts')]);
+      if (a) alerts = a.data?.alerts || [];
+      const js = r.data?.journeys || [];
+      const list = el.querySelector('#list');
+      if (!js.length) { list.innerHTML = `<p class="muted">${r.error ? `Can’t load live times (${esc(r.error)}).` : 'No services found right now.'}</p>`; return; }
+      el.querySelector('#sub').innerHTML = `${esc(js[0].depart.name)} → ${esc(js[0].arrive.name)}${r.stale ? ' <span class="stale">· not updated</span>' : ''}`;
+      el.querySelector('#bn').innerHTML = banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, js)));
+      wireBanners(el.querySelector('#bn'));
+      js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
+      list.replaceChildren(...js.map((j) => journeyRow(j)));
+    };
+    stop = startPolling(load, 30000);
+  },
+  destroy() { stop(); },
+});
+
+registerScreen('journey', {
+  tab: 'home',
+  render(el, { id }) {
+    const cached = journeyCache.get(id);
+    if (!cached) { go('#/'); return; }
+    const { trip } = cached;
+    const from = cached.from || cached.journey.depart.id;
+    const to = cached.to || cached.journey.arrive.id;
+    let journey = cached.journey;
+    let alerts = [];
+    const label = trip?.name || `${journey.depart.name} → ${journey.arrive.name}`;
+
+    const draw = () => {
+      const j = journey;
+      const d = formatDelay(j.delayMin);
+      const f = fareFor(j);
+      const bannerOpen = !!el.querySelector('.banner-body:not([hidden])');
+      el.innerHTML = `${back(trip?.name || 'Journeys', trip ? '#/' : `#/trip/${encodeURIComponent(from)}/${encodeURIComponent(to)}`)}
+        <div class="hero"><h1 class="num">${clock(departAt(j))} → ${clock(j.arrive.estimated || j.arrive.planned)}</h1>
+          <div class="sub" style="font-size:14px;margin-top:4px">${j.durationMin} min · ${j.cancelled ? '<span class="late">Cancelled</span>' : `<span class="${d.tone}">${d.text}</span>`}${j.changes ? ` · ${j.changes} change${j.changes > 1 ? 's' : ''}` : ''}${f != null ? ` · ${money(f)}` : ''}</div></div>
+        <div style="margin-top:12px">${banner(alertsForTrip(alerts, tripContext({ from: { id: from }, to: { id: to } }, [j])))}</div>
+        <div id="legs"></div>
+        <button class="btn block" id="log" style="margin-top:18px">Log this trip${f != null ? ` · ${money(f)}` : ''}</button>`;
+      wireBanners(el);
+      if (bannerOpen) el.querySelector('[data-banner]')?.click();
+      const legs = el.querySelector('#legs');
+      j.legs.forEach((leg, i) => {
+        if (leg.mode === 'walk') {
+          const mins = Math.max(1, Math.round((Date.parse(leg.to.planned) - Date.parse(leg.from.planned)) / 60000));
+          legs.append(h(`<div class="walk">Walk ${mins} min to ${esc(leg.to.name)}${leg.to.platform ? `, ${leg.mode === 'bus' ? 'Stand' : 'Platform'} ${esc(leg.to.platform)}` : ''}</div>`));
+          return;
+        }
+        const color = linePill(leg.line, leg.mode).color;
+        const stops = leg.stops.length ? leg.stops : [leg.from, leg.to];
+        const word = leg.mode === 'bus' ? 'Stand' : 'Platform';
+        const sec = h(`<section class="leg">
+          <div class="leg-head">${pill(leg.line, leg.mode)}<span>${leg.destination ? 'towards ' + esc(leg.destination) : esc(leg.lineName || '')}</span>${leg.cancelled ? '<span class="late">Cancelled</span>' : ''}</div>
+          <div class="stops" style="--lc:${color}"><ul>${stops.map((s, k) => {
+            const end = k === 0 || k === stops.length - 1;
+            const p = k === 0 ? leg.from.platform : k === stops.length - 1 ? leg.to.platform : null;
+            const t = s.estimated || s.planned;
+            const late = s.estimated && s.planned && Date.parse(s.estimated) - Date.parse(s.planned) >= 120000;
+            return `<li class="${end ? 'end' : ''}"><span>${esc(s.name)}${p ? ` · ${word} ${esc(p)}` : ''}</span><span class="num ${late ? 'late' : ''}">${clock(t)}</span></li>`;
+          }).join('')}</ul></div>
+          ${TRACKABLE.has(leg.mode) && leg.realtimeTripId && !leg.cancelled ? `<button class="btn primary block" data-track="${i}" style="margin-top:8px">Track this ${leg.mode === 'bus' ? 'bus' : leg.mode === 'metro' ? 'Metro' : 'train'}</button>` : ''}
+        </section>`);
+        legs.append(sec);
+      });
+      legs.querySelectorAll('[data-track]').forEach((b) => { b.onclick = () => go(`#/track/${encodeURIComponent(j.id)}/${b.dataset.track}`); });
+      el.querySelector('#log').onclick = () => openLogTrip({ journey: j, tripId: trip?.id || null, label });
+    };
+    draw();
+    stop = startPolling(async () => {
+      const [r, a] = await Promise.all([api.get('/api/trips', { from, to, at: journey.depart.planned }), api.get('/api/alerts')]);
+      alerts = a.data?.alerts || alerts;
+      const fresh = (r.data?.journeys || []).find((x) => x.id === journey.id);
+      if (fresh) { journey = fresh; journeyCache.set(fresh.id, { ...cached, journey: fresh }); }
+      draw();
+    }, 30000);
+  },
+  destroy() { stop(); },
+});
+
+registerScreen('departures', {
+  tab: 'home',
+  render(el, { stop: stopId }) {
+    el.append(h(`<div>${back('Trips')}<h1 class="title" id="ttl">Departures</h1><div class="sub" id="sub"></div><div class="jlist" id="list"><p class="muted">Loading…</p></div></div>`));
+    const load = async () => {
+      const r = await api.get('/api/departures', { stop: stopId });
+      const ds = r.data?.departures || [];
+      const list = el.querySelector('#list');
+      if (r.stale) el.querySelector('#sub').innerHTML = '<span class="stale">Not updated</span>';
+      if (!ds.length) { list.innerHTML = `<p class="muted">${r.error ? `Can’t load departures (${esc(r.error)}).` : 'No departures found.'}</p>`; return; }
+      list.innerHTML = ds.map((d) => {
+        const c = countdown(d.estimated || d.planned);
+        const dl = d.cancelled ? { text: 'Cancelled', tone: 'late' } : formatDelay(d.delayMin);
+        return `<a><span class="t num ${d.cancelled ? 'cancel' : ''}">${pill(d.line, d.mode)} ${esc(d.destination)}</span><span class="num">${esc(c.value)}${c.unit ? ' ' + c.unit : ''}</span>
+          <span class="legs-sum">${clock(d.estimated || d.planned)}${d.platform ? ` · ${d.mode === 'bus' ? 'Stand' : 'Platform'} ${esc(d.platform)}` : ''}</span><span class="legs-sum ${dl.tone}">${dl.text}</span></a>`;
+      }).join('');
+    };
+    stop = startPolling(load, 30000);
+  },
+  destroy() { stop(); },
+});
