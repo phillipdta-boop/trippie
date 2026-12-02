@@ -55,31 +55,57 @@ export function parseQuery(text, trips = []) {
 const Recognition = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 export const isVoiceSupported = () => !!Recognition();
 
-// iOS keeps a finished session's microphone until it is aborted; starting a new one on top of it
-// hears nothing. So only one session is ever open, and closing it aborts rather than stops.
-let current = null;
+// iOS holds the microphone for a moment after a session is stopped or aborted, and a session started
+// before that hears nothing. So only one session is ever open, and a new one waits until the last has
+// reported its end (or 1.5 s, in case it never does).
+const RELEASE_WAIT_MS = 1500;
+let current = null;   // the session that is listening
+let busy = null;      // promise that settles when the last session has let go of the mic
 
-/** Starts listening; calls onResult(text, isFinal) and onError(code). Returns stop(). */
+/**
+ * Starts listening; calls onResult(text, isFinal), onError(code) and onEnd().
+ * Returns stop(how): 'abort' (default) drops everything, 'stop' finishes gracefully. No callbacks after it.
+ */
 export function startListening({ onResult, onError, onEnd }) {
   const R = Recognition();
   if (!R) { onError?.('unsupported'); return () => {}; }
-  if (current) { try { current.abort(); } catch { /* already gone */ } current = null; }
-  const rec = new R();
-  current = rec;
-  rec.lang = 'en-AU';
-  rec.interimResults = true;
-  rec.continuous = false;
-  rec.maxAlternatives = 1;
-  rec.onresult = (e) => {
-    const r = e.results[e.results.length - 1];
-    onResult?.(r[0].transcript, r.isFinal);
+  let cancelled = false;
+  let rec = null;
+  if (current) { const old = current; current = null; old.cancel(); }
+
+  const begin = () => {
+    if (cancelled) return;
+    rec = new R();
+    rec.lang = 'en-AU';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    let released;
+    const done = new Promise((r) => { released = r; setTimeout(r, RELEASE_WAIT_MS); });
+    busy = done;
+    done.then(() => { if (busy === done) busy = null; });
+    rec.onresult = (e) => {
+      if (cancelled) return;
+      const r = e.results[e.results.length - 1];
+      onResult?.(r[0].transcript, r.isFinal);
+    };
+    rec.onerror = (e) => { if (!cancelled && e.error !== 'aborted') onError?.(e.error || 'error'); };
+    rec.onend = () => {
+      released();
+      if (current?.rec === rec) current = null;
+      if (!cancelled) onEnd?.();
+    };
+    current = { rec, cancel: () => stop('abort') };
+    try { rec.start(); } catch { released(); current = null; if (!cancelled) onError?.('start_failed'); }
   };
-  rec.onerror = (e) => { if (e.error !== 'aborted') onError?.(e.error || 'error'); };
-  rec.onend = () => { if (current === rec) current = null; onEnd?.(); };
-  try { rec.start(); } catch { current = null; onError?.('start_failed'); }
-  return () => {
-    if (current === rec) current = null;
-    rec.onresult = rec.onerror = rec.onend = null;
-    try { rec.abort(); } catch { /* already stopped */ }
-  };
+
+  function stop(how = 'abort') {
+    if (cancelled) return;
+    cancelled = true;
+    if (current?.rec === rec) current = null;
+    if (rec) { try { rec[how === 'stop' ? 'stop' : 'abort'](); } catch { /* already stopped */ } }
+  }
+
+  if (busy) busy.then(begin); else begin();
+  return stop;
 }

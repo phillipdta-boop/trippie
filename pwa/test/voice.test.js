@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { parseQuery } from '../js/voice.js';
 
 const S = (name) => ({ id: name, name, modes: ['train'], lat: 0, lon: 0 });
@@ -51,37 +51,61 @@ describe('startListening', () => {
     stop() { this.log.push('stop'); }
     abort() { this.log.push('abort'); }
   }
-  it('aborts a session that is still open before starting the next (iOS: the second go heard nothing)', async () => {
-    const { startListening } = await import('../js/voice.js');
+  let startListening;
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ startListening } = await import('../js/voice.js'));
     globalThis.webkitSpeechRecognition = FakeRec;
     made.length = 0;
-    startListening({});
-    startListening({});
-    expect(made[0].log).toEqual(['start', 'abort']);
-    expect(made[1].log).toEqual(['start']);
-    delete globalThis.webkitSpeechRecognition;
   });
-  it('stop() aborts the session so the microphone is let go straight away', async () => {
-    const { startListening } = await import('../js/voice.js');
-    globalThis.webkitSpeechRecognition = FakeRec;
-    made.length = 0;
+  afterEach(() => { delete globalThis.webkitSpeechRecognition; vi.useRealTimers(); });
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('starts straight away when no session is open', () => {
+    startListening({});
+    expect(made[0].log).toEqual(['start']);
+  });
+  it('a new session waits until the last one has really ended (iOS: second go heard nothing)', async () => {
     const stop = startListening({});
-    made[0].onend();
     stop();
+    startListening({});
+    await flush();
     expect(made[0].log).toEqual(['start', 'abort']);
-    const stop2 = startListening({});
+    expect(made).toHaveLength(1);           // not started while the mic is still held
+    made[0].onend();
+    await flush();
     expect(made[1].log).toEqual(['start']);
-    stop2();
-    delete globalThis.webkitSpeechRecognition;
   });
-  it('an "aborted" error from our own abort is not reported', async () => {
-    const { startListening } = await import('../js/voice.js');
-    globalThis.webkitSpeechRecognition = FakeRec;
-    made.length = 0;
-    const errs = [];
-    startListening({ onError: (c) => errs.push(c) });
+  it('opening again while one is still listening aborts it first, then waits for its end', async () => {
+    startListening({});
+    startListening({});
+    await flush();
+    expect(made[0].log).toEqual(['start', 'abort']);
+    made[0].onend();
+    await flush();
+    expect(made[1].log).toEqual(['start']);
+  });
+  it('if the old session never reports its end, the new one starts after 1.5 s anyway', async () => {
+    vi.useFakeTimers();
+    const stop = startListening({});
+    stop();
+    startListening({});
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(made).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(made[1].log).toEqual(['start']);
+  });
+  it('stop("stop") finishes gracefully; plain stop() aborts', () => {
+    startListening({})('stop');
+    expect(made[0].log).toEqual(['start', 'stop']);
+  });
+  it('no callbacks after stop, and our own "aborted" error is never reported', () => {
+    const got = [];
+    const stop = startListening({ onError: (c) => got.push(c), onResult: (t) => got.push(t), onEnd: () => got.push('end') });
     made[0].onerror({ error: 'aborted' });
-    expect(errs).toEqual([]);
-    delete globalThis.webkitSpeechRecognition;
+    stop();
+    made[0].onresult({ results: [Object.assign([{ transcript: 'late' }], { isFinal: true })] });
+    made[0].onend();
+    expect(got).toEqual([]);
   });
 });

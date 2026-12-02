@@ -6,12 +6,12 @@ const OSM = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap<
 // Esri's grey canvas maps need no key (CARTO's do now). Their detail stops at zoom 16, so Leaflet enlarges past it.
 const CANVAS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
 const ESRI_CANVAS = 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors';
-/** Map looks. "auto" is the standard map, darkened when the phone is in dark mode. */
+/** Map looks; the first (Dark) is the default. "auto" (Classic) is the standard map, darkened when the phone is in dark mode. */
 export const MAP_STYLES = [
-  { id: 'auto', label: 'Default', url: OSM_TILES, attribution: OSM, maxZoom: 19, themed: true },
+  { id: 'dark', label: 'Dark', url: CANVAS + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: CANVAS + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', attribution: ESRI_CANVAS, maxZoom: 19, maxNativeZoom: 16 },
+  { id: 'auto', label: 'Classic', url: OSM_TILES, attribution: OSM, maxZoom: 19, themed: true },
   { id: 'streets', label: 'Streets', url: OSM_TILES, attribution: OSM, maxZoom: 19 },
   { id: 'light', label: 'Light', url: CANVAS + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: CANVAS + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', attribution: ESRI_CANVAS, maxZoom: 19, maxNativeZoom: 16 },
-  { id: 'dark', label: 'Dark', url: CANVAS + 'World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', labels: CANVAS + 'World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', attribution: ESRI_CANVAS, maxZoom: 19, maxNativeZoom: 16 },
   { id: 'satellite', label: 'Satellite', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Imagery © Esri, Maxar, Earthstar Geographics', maxZoom: 19 },
   { id: 'transit', label: 'Transit', url: 'https://tileserver.memomaps.de/tilegen/{z}/{x}/{y}.png', attribution: OSM + ' · map <a href="https://memomaps.de/">memomaps.de</a>', maxZoom: 18 },
 ];
