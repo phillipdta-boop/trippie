@@ -350,8 +350,8 @@ body.typing .tabs { visibility: hidden; }
 .lcard-stop .drow-dest { color: var(--muted); }
 .lcard-body .drow-status { margin-top: 1px; }
 /* Trips list: folders you can collapse */
-.home-list > .trows { margin-bottom: 14px; }
-.folder { margin: 0 0 12px; }
+.home-list { display: grid; gap: 10px; margin: 4px 0 16px; }
+.folder { margin: 2px 0; }
 .folder-head { display: flex; align-items: stretch; gap: 6px; }
 .folder-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 1px solid color-mix(in srgb, var(--fc) 35%, var(--line)); border-radius: 14px;
   background: color-mix(in srgb, var(--fc) 12%, var(--surface)); color: var(--text); text-align: left; cursor: pointer; }
@@ -418,8 +418,6 @@ div.field { margin: 14px 0; }
 .trow.dragging { background: var(--surface-2); }
 .dragging .drag-handle { cursor: grabbing; color: var(--text); }
 body.drag-active { user-select: none; -webkit-user-select: none; cursor: grabbing; }
-.loose-drop:empty { min-height: 56px; border: 1.5px dashed var(--line); border-radius: 14px; display: grid; place-items: center; }
-.loose-drop:empty::after { content: 'Drag here to take a trip out of its folder'; font-size: 13px; color: var(--muted); }
 .reordering .folder-body { min-height: 40px; }
 .folders-only .folder-body { display: none; }
 .folder-body:has(.trow) .folder-empty { display: none; }

@@ -146,3 +146,31 @@ describe('saveOrder: what the Trips list looks like after dragging', async () =>
     expect(listFolders().map((f) => f.id)).toEqual([w.id]);
   });
 });
+
+describe('topLevel: trips outside folders and folders, in one order', async () => {
+  const { saveFolder, saveOrder, topLevel, deleteFolder } = await import('../js/store.js');
+  const keys = () => topLevel().map((x) => (x.type === 'trip' ? 't:' + x.trip.name : 'f:' + x.folder.name));
+  it('with nothing arranged yet: trips first, then folders (as before)', () => {
+    saveFolder({ name: 'Work', color: '#4C8DFF', icon: '' });
+    saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y') });
+    saveTrip({ name: 'B', from: stop('1', 'X'), to: stop('2', 'Y') });
+    expect(keys()).toEqual(['t:A', 'f:Work', 't:B'].sort((a, b) => (a[0] === b[0] ? 0 : a[0] === 't' ? -1 : 1)));
+  });
+  it('a folder can sit above or between trips; new things go at the end', () => {
+    const w = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '' });
+    const a = saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y') });
+    const b = saveTrip({ name: 'B', from: stop('1', 'X'), to: stop('2', 'Y') });
+    saveOrder({ top: ['t:' + a.id, 'f:' + w.id, 't:' + b.id], loose: [a.id, b.id], folders: [{ id: w.id, trips: [] }] });
+    expect(keys()).toEqual(['t:A', 'f:Work', 't:B']);
+    saveTrip({ name: 'C', from: stop('1', 'X'), to: stop('2', 'Y') });
+    expect(keys()).toEqual(['t:A', 'f:Work', 't:B', 't:C']);
+  });
+  it('deleting a folder leaves its trips where the folder was', () => {
+    const w = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '' });
+    const a = saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y') });
+    const b = saveTrip({ name: 'B', from: stop('1', 'X'), to: stop('2', 'Y'), folder: w.id });
+    saveOrder({ top: ['f:' + w.id, 't:' + a.id], loose: [a.id], folders: [{ id: w.id, trips: [b.id] }] });
+    deleteFolder(w.id);
+    expect(keys()).toEqual(['t:B', 't:A']);
+  });
+});

@@ -84,6 +84,8 @@ export function saveFolder(folder) {
 
 /** Remove a folder; its trips stay, back on the main list. */
 export function deleteFolder(id) {
+  const inside = listTrips().filter((t) => t.folder === id).map((t) => 't:' + t.id);
+  writeTop(readTop().flatMap((k) => (k === 'f:' + id ? inside : [k])));   // its trips take its place
   writeFolders(listFolders().filter((f) => f.id !== id));
   write(listTrips().map((t) => { if (t.folder !== id) return t; const { folder, ...rest } = t; return rest; }));
 }
@@ -120,7 +122,8 @@ export function moveFolder(id, delta) {
 }
 
 /** Save the Trips list as dragged: loose trip ids in order, then folders in order with their trip ids. */
-export function saveOrder({ loose = [], folders = [] }) {
+export function saveOrder({ top, loose = [], folders = [] }) {
+  if (top) writeTop(top);
   const left = new Map(listTrips().map((t) => [t.id, t]));
   const out = [];
   const take = (id, folder) => {
@@ -136,4 +139,25 @@ export function saveOrder({ loose = [], folders = [] }) {
   const all = listFolders();
   const order = folders.map((f) => f.id);
   writeFolders([...order.map((id) => all.find((f) => f.id === id)).filter(Boolean), ...all.filter((f) => !order.includes(f.id))]);
+}
+
+/* ---- the Trips list's own order: trips outside folders and folders, mixed ('t:<id>' / 'f:<id>') ---- */
+const TOP_KEY = 'trippie.top.v1';
+function readTop() {
+  try { const v = JSON.parse(localStorage.getItem(TOP_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function writeTop(keys) { localStorage.setItem(TOP_KEY, JSON.stringify(keys)); }
+
+/** What the Trips list shows at the top level, in order: [{ type: 'trip', trip } | { type: 'folder', folder }].
+ *  Anything not yet placed goes at the end: trips, then folders. */
+export function topLevel() {
+  const trips = listTrips();
+  const folders = listFolders();
+  const fids = new Set(folders.map((f) => f.id));
+  const item = new Map([
+    ...trips.filter((t) => !fids.has(t.folder)).map((t) => ['t:' + t.id, { type: 'trip', trip: t }]),
+    ...folders.map((f) => ['f:' + f.id, { type: 'folder', folder: f }]),
+  ]);
+  const keys = [...new Set([...readTop().filter((k) => item.has(k)), ...item.keys()])];
+  return keys.map((k) => item.get(k));
 }

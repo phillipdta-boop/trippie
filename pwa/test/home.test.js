@@ -133,4 +133,20 @@ describe('Trips screen: folders and searching your saved trips', () => {
     expect(JSON.stringify(store.listTrips())).toBe(before);
     expect(el.querySelector('.drag-handle')).toBeNull();
   });
+  it('a folder can be dragged above the trips, or between them, and stays there', () => {
+    const { gym } = setup();
+    store.saveTrip({ name: 'Nan', from: stop('1', 'Strathfield Station'), to: stop('5', 'Central Station') });
+    render();
+    el.querySelector('#sortBtn').click();
+    document.querySelector('.overlay #reorder').click();
+    const top = () => [...el.querySelector('#cards').children].map((c) => (c.matches('.folder') ? 'f:' + c.querySelector('.folder-name').textContent : 't:' + c.querySelector('.trow-name span').textContent));
+    expect(top()).toEqual(['t:Mum', 't:Nan', 'f:Work', 'f:Gym']);
+    const cardsEl = el.querySelector('#cards');
+    const gymSec = el.querySelector(`[data-folder="${gym.id}"]`);
+    cardsEl.insertBefore(gymSec, cardsEl.children[1]);           // Gym between Mum and Nan
+    el.querySelector('#rdone').click();
+    expect(top()).toEqual(['t:Mum', 'f:Gym', 't:Nan', 'f:Work']);
+    core.screens.get('home').destroy(); el.remove(); render();
+    expect(top()).toEqual(['t:Mum', 'f:Gym', 't:Nan', 'f:Work']);
+  });
 });

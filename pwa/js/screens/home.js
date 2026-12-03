@@ -1,12 +1,12 @@
-// Home: one slim row per saved trip (next departure + countdown), loose trips first, then folders you
-// can collapse. The search box only searches your saved trips (name, stations, folder). Reorder mode
+// Home: one slim row per saved trip (next departure + countdown), with folders you can collapse, in
+// one order you set (a folder can sit above, below or between trips). The search box only searches your saved trips (name, stations, folder). Reorder mode
 // (from the sort menu) lets you drag trips and folders straight on this list; Done saves it.
 import { api, registerScreen, startPolling, journeyCache } from '../core.js';
 import { esc, h, openOverlay } from '../ui.js';
 import { departAt, nextJourney } from '../format.js';
 import { TRIP_SORTS, getTripSort, setTripSort, sortTrips } from '../tripsort.js';
 import { tripModes } from '../modes.js';
-import { listTrips, listFolders, toggleFolder, saveOrder } from '../store.js';
+import { listTrips, listFolders, toggleFolder, saveOrder, topLevel } from '../store.js';
 import { startDrag } from '../dragsort.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { tripRow } from '../components.js';
@@ -57,12 +57,16 @@ registerScreen('home', {
     };
     const nextAt = (t) => { const j = nextJourney(state.get(t.id)?.journeys || []); return j ? Date.parse(departAt(j)) : null; };
     // put the rows of each group (loose trips, each folder) in the chosen order
+    // (trips outside folders swap among the places trips hold; folders stay where you put them)
     const applyOrder = () => {
-      const groups = [cards.querySelector('.home-list > .trows'), ...cards.querySelectorAll('.folder-body')].filter(Boolean);
-      for (const box of groups) {
-        const ids = [...box.querySelectorAll(':scope > .trow')].map((r) => r.dataset.trip);
-        const mine = trips.filter((t) => ids.includes(t.id));
-        for (const t of sortTrips(mine, reordering ? 'order' : sort, nextAt)) box.append(box.querySelector(`:scope > .trow[data-trip="${CSS.escape(t.id)}"]`));
+      const by = reordering ? 'order' : sort;
+      if (by === 'order') return;          // already drawn in your order
+      for (const box of [cards, ...cards.querySelectorAll('.folder-body')]) {
+        const rows = [...box.querySelectorAll(':scope > .trow')];
+        const byId = new Map(rows.map((r) => [r.dataset.trip, r]));
+        const sorted = sortTrips(trips.filter((t) => byId.has(t.id)), by, nextAt).map((t) => byId.get(t.id));
+        const marks = rows.map((r) => { const m = document.createComment(''); r.before(m); return m; });
+        marks.forEach((m, i) => { m.replaceWith(sorted[i]); });
       }
     };
     // a trip is on screen unless its folder is collapsed (a search opens folders with matches)
@@ -118,7 +122,6 @@ registerScreen('home', {
     const layout = () => {
       trips = listTrips();
       folders = listFolders();
-      const ids = new Set(folders.map((f) => f.id));
       for (const t of trips) {
         const s = state.get(t.id);
         if (!s || JSON.stringify(s.trip) !== JSON.stringify(t)) state.set(t.id, { trip: t, journeys: cachedJourneys(keyOf(t)), stale: false, error: null });
@@ -134,14 +137,13 @@ registerScreen('home', {
         return;
       }
       const row = (t) => `<a class="trow" data-trip="${esc(t.id)}"></a>`;
-      const loose = trips.filter((t) => !ids.has(t.folder));
+      const folder = (f) => {
+        const mine = trips.filter((t) => t.folder === f.id);
+        return `<section class="folder" data-folder="${esc(f.id)}" style="--fc:${esc(f.color)}">${folderHead(f, mine.length)}
+          <div class="folder-body trows">${mine.map(row).join('')}<p class="sub folder-empty">No trips here yet. Tap the pencil to add some.</p></div></section>`;
+      };
       cards.className = 'home-list';
-      cards.innerHTML = (loose.length ? `<div class="trows">${loose.map(row).join('')}</div>` : '')
-        + folders.map((f) => {
-          const mine = trips.filter((t) => t.folder === f.id);
-          return `<section class="folder" data-folder="${esc(f.id)}" style="--fc:${esc(f.color)}">${folderHead(f, mine.length)}
-            <div class="folder-body trows">${mine.length ? mine.map(row).join('') : '<p class="sub folder-empty">No trips here yet. Tap the pencil to add some.</p>'}</div></section>`;
-        }).join('');
+      cards.innerHTML = topLevel().map((x) => (x.type === 'trip' ? row(x.trip) : folder(x.folder))).join('');
       trips.forEach((t) => draw(t.id));
       cards.querySelectorAll('[data-folder-toggle]').forEach((b) => {
         b.onclick = () => {
@@ -177,7 +179,7 @@ registerScreen('home', {
     const searchBox = q.parentElement;
     const homeBtns = el.querySelector('.home-btns');
     const scroller = () => el.closest('#view') || document.scrollingElement || document.body;
-    const looseList = () => cards.querySelector(':scope > .trows');
+    const topItems = () => [...cards.querySelectorAll(':scope > .trow, :scope > .folder')];
     const recount = () => cards.querySelectorAll(':scope > .folder').forEach((sec) => {
       const n = sec.querySelectorAll('.folder-body > .trow').length;
       sec.querySelector('.folder-count').textContent = `${n} trip${n === 1 ? '' : 's'}`;
@@ -192,8 +194,6 @@ registerScreen('home', {
       nomatch.hidden = true;
       cards.before(h(`<div class="reorder-bar"><p>Drag ${GRIP} to reorder</p>
         <button type="button" class="btn small" id="rcancel">Cancel</button><button type="button" class="btn small primary" id="rdone">Done</button></div>`));
-      if (!looseList()) cards.prepend(h('<div class="trows"></div>'));
-      looseList().classList.add('loose-drop');
       cards.querySelectorAll('.folder-empty').forEach((p) => { p.textContent = 'Drag trips here'; });
       cards.querySelectorAll(':scope > .folder').forEach((sec) => {
         sec.hidden = false;
@@ -203,7 +203,7 @@ registerScreen('home', {
         head.insertAdjacentHTML('beforeend', handle(sec.querySelector('.folder-name').textContent));
         head.querySelector('.drag-handle').addEventListener('pointerdown', (e) => {
           cards.classList.add('folders-only');     // folders fold up while one moves, so they're easy to drop
-          startDrag(e, { item: sec, lists: () => [cards], rows: () => [...cards.querySelectorAll(':scope > .folder')], scroller: scroller(), onEnd: () => cards.classList.remove('folders-only') });
+          startDrag(e, { item: sec, lists: () => [cards], rows: topItems, scroller: scroller(), onEnd: () => cards.classList.remove('folders-only') });
         });
       });
       cards.querySelectorAll('.trow').forEach((row) => {
@@ -211,16 +211,17 @@ registerScreen('home', {
         row.insertAdjacentHTML('beforeend', handle(row.querySelector('.trow-name span')?.textContent || 'trip'));
         row.querySelector('.drag-handle').addEventListener('pointerdown', (e) => startDrag(e, {
           item: row,
-          lists: () => [looseList(), ...cards.querySelectorAll('.folder-body')],
-          zone: (l) => l.closest('.folder') || l,
-          rows: (l) => [...l.querySelectorAll(':scope > .trow')],
+          // inside a folder when over its trips; otherwise among the trips and folders on the list
+          lists: () => [...cards.querySelectorAll('.folder-body'), cards],
+          rows: (l) => (l === cards ? topItems() : [...l.querySelectorAll(':scope > .trow')]),
           scroller: scroller(),
           onEnd: recount,
         }));
       });
       el.querySelector('#rdone').onclick = () => {
         saveOrder({
-          loose: [...looseList().querySelectorAll(':scope > .trow')].map((r) => r.dataset.trip),
+          top: topItems().map((x) => (x.matches('.folder') ? 'f:' + x.dataset.folder : 't:' + x.dataset.trip)),
+          loose: [...cards.querySelectorAll(':scope > .trow')].map((r) => r.dataset.trip),
           folders: [...cards.querySelectorAll(':scope > .folder')].map((sec) => ({ id: sec.dataset.folder, trips: [...sec.querySelectorAll('.folder-body > .trow')].map((r) => r.dataset.trip) })),
         });
         sort = 'order'; setTripSort(sort); markSort();
