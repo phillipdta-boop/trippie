@@ -294,3 +294,7 @@ body.typing .tabs { visibility: hidden; }
 .earlier-btn:active { background: var(--surface); }
 .drow.past { opacity: .55; }
 .drow.past .drow-count { background: var(--surface-2) !important; color: var(--muted); text-shadow: none; font-size: 15px; }
+/* journey list title: one line, shortened with … if it must be */
+.trip-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.trip-head .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(19px, 6vw, 26px); }
+.trip-head .stale { flex: none; }

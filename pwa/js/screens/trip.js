@@ -29,7 +29,7 @@ registerScreen('trip', {
   render(el, { from, to, kind }) {
     const saved = savedTripFor(from, to);
     const modes = tripModes(saved) || (kindById(kind) ? kindById(kind).modes.join(',') : undefined);
-    el.append(h(`<div>${back('Trips')}<div style="display:flex;align-items:baseline;gap:10px"><h1 class="title" id="ttl" style="flex:1">${esc(saved?.name || 'Journeys')}</h1>${saved ? `<a class="sub" href="#/edit/${encodeURIComponent(saved.id)}">Edit</a>` : ''}</div><div class="sub" id="sub"></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
+    el.append(h(`<div>${back('Trips')}<div class="trip-head"><h1 class="title" id="ttl">${esc(saved?.name || 'Journeys')}</h1><span id="sub"></span></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
     let alerts = [];
     let list = [];
     let loadingMore = false;
@@ -71,7 +71,11 @@ registerScreen('trip', {
       listEl.replaceChildren(earlierBtn, ...list.map((j) => departureRow(j)), footer);
     };
     const remember = (js) => js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
-    const subLine = (js, note) => `${esc(js[0].depart.name)} → ${esc(js[0].arrive.name)}${note ? ` <span class="${note.cls}">· ${note.text}</span>` : ''}`;
+    // one line: the trip's name (or its two stops), and a grey Offline when live times couldn't be fetched
+    const subLine = (js, note) => {
+      if (!saved) el.querySelector('#ttl').textContent = `${shortStation(js[0].depart.name)} → ${shortStation(js[0].arrive.name)}`;
+      return note ? `<span class="${note.cls}">${note.text}</span>` : '';
+    };
 
     // Last time's journeys show straight away; live times replace them in the background.
     const key = tripKey(from, to, modes);
