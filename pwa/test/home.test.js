@@ -95,20 +95,42 @@ describe('Trips screen: folders and searching your saved trips', () => {
     expect([...[...el.querySelectorAll('[data-folder]')][0].querySelectorAll('.trow-name span')].map((n) => n.textContent)).toEqual(['Wynyard → Home', 'Zoo']);
     expect(el.querySelector('#sortBtn').getAttribute('aria-label')).toBe('Sort trips: Name A–Z');
   });
-  it('Reorder moves trips within their folder and folders among themselves, and switches to your order', () => {
+  it('Reorder: drag handles appear on every trip and folder, all folders open; Done saves what was dragged', () => {
     const { work, gym } = setup();
     localStorage.setItem('trippie.sort', 'name');
     render();
     el.querySelector('#sortBtn').click();
     document.querySelector('.overlay #reorder').click();
-    const sheet = document.querySelector('.overlay .panel');
-    const second = store.listTrips()[1];
-    sheet.querySelector(`[data-rtrip="${second.id}"][data-dir="-1"]`).click();
-    sheet.querySelector(`[data-rfolder="${gym.id}"][data-dir="-1"]`).click();
-    expect(store.listTrips().filter((t) => t.folder === work.id).map((t) => t.name)).toEqual(['Wynyard → Home', 'Home → Wynyard']);
+    expect(document.querySelector('.overlay')).toBeNull();
+    expect(el.querySelector('.reorder-bar')).not.toBeNull();
+    expect(el.querySelector('.search-box').hidden).toBe(true);
+    expect(el.querySelectorAll('.trow .drag-handle')).toHaveLength(4);
+    expect(el.querySelectorAll('.folder-head .drag-handle')).toHaveLength(2);
+    expect(visibleNames()).toEqual(['Mum', 'Home → Wynyard', 'Wynyard → Home', 'To the gym']);   // your order, Work opened
+    // what a drag does to the page: Mum into Gym, Gym above Work
+    const gymSec = el.querySelector(`[data-folder="${gym.id}"]`);
+    gymSec.querySelector('.folder-body').append(el.querySelector('.trow'));
+    gymSec.parentElement.insertBefore(gymSec, el.querySelector(`[data-folder="${work.id}"]`));
+    el.querySelector('#rdone').click();
+    expect(el.querySelector('.reorder-bar')).toBeNull();
     expect(store.listFolders().map((f) => f.name)).toEqual(['Gym', 'Work']);
+    expect(store.listTrips().filter((t) => t.folder === gym.id).map((t) => t.name)).toEqual(['To the gym', 'Mum']);
     expect(localStorage.getItem('trippie.sort')).toBe('order');
-    sheet.querySelector('#rdone').click();
-    expect([...el.querySelectorAll('.folder-name')].map((n) => n.textContent)).toEqual(['Gym', 'Work']);
+    expect(store.listFolders()[1].collapsed).toBe(true);     // Work goes back to how it was
+  });
+  it('Cancel leaves everything as it was; tapping a trip while reordering does not open it', () => {
+    setup();
+    render();
+    el.querySelector('#sortBtn').click();
+    document.querySelector('.overlay #reorder').click();
+    const before = JSON.stringify(store.listTrips());
+    const row = el.querySelector('.trow');
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true });
+    row.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    el.querySelector('.folder-body').append(row);
+    el.querySelector('#rcancel').click();
+    expect(JSON.stringify(store.listTrips())).toBe(before);
+    expect(el.querySelector('.drag-handle')).toBeNull();
   });
 });

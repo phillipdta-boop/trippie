@@ -124,3 +124,25 @@ describe('reordering within a group', async () => {
     expect(listFolders().map((f) => f.name)).toEqual(['B', 'A']);
   });
 });
+
+describe('saveOrder: what the Trips list looks like after dragging', async () => {
+  const { saveFolder, saveOrder, listFolders } = await import('../js/store.js');
+  it('sets trip order, which folder each trip is in, and folder order', () => {
+    const w = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '' });
+    const g = saveFolder({ name: 'Gym', color: '#4C8DFF', icon: '' });
+    const a = saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y'), folder: w.id });
+    const b = saveTrip({ name: 'B', from: stop('1', 'X'), to: stop('2', 'Y') });
+    const c = saveTrip({ name: 'C', from: stop('1', 'X'), to: stop('2', 'Y'), folder: g.id });
+    saveOrder({ loose: [a.id], folders: [{ id: g.id, trips: [c.id, b.id] }, { id: w.id, trips: [] }] });
+    expect(listTrips().map((t) => [t.name, t.folder || null])).toEqual([['A', null], ['C', g.id], ['B', g.id]]);
+    expect(listFolders().map((f) => f.name)).toEqual(['Gym', 'Work']);
+  });
+  it('trips or folders it does not mention are kept, at the end', () => {
+    const w = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '' });
+    const a = saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y') });
+    saveTrip({ name: 'B', from: stop('1', 'X'), to: stop('2', 'Y') });
+    saveOrder({ loose: [a.id], folders: [] });
+    expect(listTrips().map((t) => t.name)).toEqual(['A', 'B']);
+    expect(listFolders().map((f) => f.id)).toEqual([w.id]);
+  });
+});

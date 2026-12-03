@@ -118,3 +118,22 @@ export function moveFolder(id, delta) {
   all.splice(j, 0, f);
   writeFolders(all);
 }
+
+/** Save the Trips list as dragged: loose trip ids in order, then folders in order with their trip ids. */
+export function saveOrder({ loose = [], folders = [] }) {
+  const left = new Map(listTrips().map((t) => [t.id, t]));
+  const out = [];
+  const take = (id, folder) => {
+    const t = left.get(id);
+    if (!t) return;
+    left.delete(id);
+    const { folder: _old, ...rest } = t;
+    out.push(folder ? { ...rest, folder } : rest);
+  };
+  loose.forEach((id) => take(id, null));
+  folders.forEach((f) => f.trips.forEach((id) => take(id, f.id)));
+  write([...out, ...left.values()]);
+  const all = listFolders();
+  const order = folders.map((f) => f.id);
+  writeFolders([...order.map((id) => all.find((f) => f.id === id)).filter(Boolean), ...all.filter((f) => !order.includes(f.id))]);
+}
