@@ -3,7 +3,7 @@
 import { backLink } from '../components.js';
 import { api, registerScreen, go } from '../core.js';
 import { esc, h, debounce, toast } from '../ui.js';
-import { listTrips, saveTrip, deleteTrip, moveTrip } from '../store.js';
+import { listTrips, saveTrip, deleteTrip, moveTrip, listFolders } from '../store.js';
 import { openNetworkPicker } from '../network.js';
 import { KINDS, kindById, kindOfTrip, modeLabel } from '../modes.js';
 import { linePill } from '../format.js';
@@ -74,6 +74,7 @@ registerScreen('edit', {
         ${stopField('From', 'from')}
         ${stopField('To', 'to')}
         <label class="field"><span>Name</span><input class="text" id="name" placeholder="e.g. Home to work" maxlength="40"></label>
+        ${listFolders().length ? `<label class="field"><span>Folder</span><select class="text" id="folder"><option value="">No folder</option>${listFolders().map((f) => `<option value="${esc(f.id)}">${esc((f.icon ? f.icon + ' ' : '') + f.name)}</option>`).join('')}</select></label>` : ''}
         <button class="btn primary block" id="save">${existing ? 'Save changes' : 'Save trip'}</button>
         ${existing ? `<div class="row-btns"><button class="btn small" id="up">Move up</button><button class="btn small" id="down">Move down</button><button class="btn small danger" id="del">Delete</button></div>` : ''}
       </div>`));
@@ -81,6 +82,8 @@ registerScreen('edit', {
       if (toKinds) toKinds.onclick = () => { el.replaceChildren(); chooseKind(); };   // back to "What are you catching?"
 
       const nameEl = el.querySelector('#name');
+      const folderEl = el.querySelector('#folder');
+      if (folderEl) folderEl.value = listFolders().some((f) => f.id === existing?.folder) ? existing.folder : '';
       nameEl.value = existing?.name || '';
       nameEl.oninput = () => { nameTouched = true; };
       const short = (s) => s.name.replace(/ (Station|Light Rail)$/, '').replace(/, [^,]+$/, '');
@@ -165,7 +168,7 @@ registerScreen('edit', {
         if (!picked.from || !picked.to) { toast('Choose both stops from the list'); return; }
         if (picked.from.id === picked.to.id) { toast('Start and end need to be different stops'); return; }
         autoName();
-        saveTrip({ id: existing?.id, kind, name: nameEl.value.trim() || `${short(picked.from)} → ${short(picked.to)}`, from: picked.from, to: picked.to });
+        saveTrip({ ...(existing || {}), folder: folderEl?.value || undefined, id: existing?.id, kind, name: nameEl.value.trim() || `${short(picked.from)} → ${short(picked.to)}`, from: picked.from, to: picked.to });
         toast(existing ? 'Trip saved' : 'Trip added');
         go('#/');
       };

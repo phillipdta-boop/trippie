@@ -7,6 +7,11 @@ import './screens/trip.js';
 import './screens/track.js';
 import './screens/fare.js';
 import './screens/settings.js';
+import { applyTheme, getTheme } from './prefs.js';
+
+// light or dark: what Settings › Design says, or the phone's own setting when that's "System"
+applyTheme();
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (getTheme() === 'system') applyTheme(); });
 
 /* ---------- app frame height (same approach as the Weight Log app) ----------
    iPhone home-screen apps cover the whole physical screen, but iOS sometimes reports innerHeight

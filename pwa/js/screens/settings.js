@@ -1,13 +1,14 @@
-// Settings: rider type and Opal caps, relay address, version.
+// Settings: rider type and Opal caps, design (theme, button style), relay address, version.
 import { registerScreen, relayUrl, RELAY_KEY, DEFAULT_RELAY, resetApi } from '../core.js';
 import { esc, toast } from '../ui.js';
 import { loadSettings, saveSettings, capsFor, DEFAULT_CAPS, RIDERS } from '../fares.js';
-import { BUTTON_STYLES, getButtonStyle, setButtonStyle } from '../prefs.js';
+import { BUTTON_STYLES, getButtonStyle, setButtonStyle, THEMES, getTheme, setTheme, applyTheme, themeLabel } from '../prefs.js';
 import { ICON_MAP, ICON_LOG } from '../icons.js';
 
 // A folding section: closed at first, its current choice shown beside the title.
 const CHEVRON = '<svg class="sgroup-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
 const group = (id, title, hint, body) => `<details class="sgroup" data-group="${id}"><summary><span class="sgroup-title">${esc(title)}</span><span class="sgroup-hint" id="hint-${id}">${esc(hint)}</span>${CHEVRON}</summary><div class="sgroup-body">${body}</div></details>`;
+const designHint = () => `${themeLabel()}, ${BUTTON_STYLES.find((b) => b.id === getButtonStyle()).label.toLowerCase()}`;
 const relayHint = () => (relayUrl() === DEFAULT_RELAY ? 'Default' : 'Custom');
 
 registerScreen('settings', {
@@ -26,7 +27,11 @@ registerScreen('settings', {
       <label class="field"><span>Weekly cap, Monday to Sunday</span><input class="text num" id="cWeekly" type="number" step="0.01" min="0" inputmode="decimal"></label>
       <div class="row-btns"><button class="btn" id="resetCaps">Use current Opal caps</button><button class="btn primary" id="saveCaps">Save</button></div>
       <p class="sub">Fares are estimates from Transport for NSW’s trip planner. Caps change each July.</p>`)}
-      ${group('buttons', 'Buttons', BUTTON_STYLES.find((b) => b.id === getButtonStyle()).label, `
+      ${group('design', 'Design', designHint(), `
+      <span class="flabel">Theme</span>
+      <div class="seg" role="radiogroup" aria-label="Theme">${THEMES.map((t) => `<button type="button" role="radio" data-theme-pick="${t.id}">${esc(t.label)}</button>`).join('')}</div>
+      <p class="sub">System follows your phone’s light or dark setting.</p>
+      <span class="flabel" style="margin-top:16px">Buttons</span>
       <div class="seg" role="radiogroup" aria-label="Button style">${BUTTON_STYLES.map((b) => `<button type="button" role="radio" data-bstyle="${b.id}">${esc(b.label)}</button>`).join('')}</div>
       <div class="bstyle-preview" id="bprev" aria-hidden="true"></div>
       <p class="sub">For actions like Track and Log trip: small icons at the top of the screen, or larger buttons with words below.</p>`)}
@@ -56,13 +61,20 @@ registerScreen('settings', {
     el.querySelector('#relayReset').onclick = () => { localStorage.removeItem(RELAY_KEY); relay.value = DEFAULT_RELAY; resetApi(); el.querySelector('#hint-live').textContent = relayHint(); toast('Relay reset'); };
     const markStyle = () => {
       const cur = getButtonStyle();
-      el.querySelector('#hint-buttons').textContent = BUTTON_STYLES.find((b) => b.id === cur).label;
+      el.querySelector('#hint-design').textContent = designHint();
       el.querySelectorAll('[data-bstyle]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.bstyle === cur)));
       el.querySelector('#bprev').innerHTML = cur === 'large'
         ? `<span class="btn block primary">${ICON_MAP}<span>Track this journey</span></span><span class="btn block">${ICON_LOG}<span>Log this trip</span></span>`
         : `<span class="icon-btn accent">${ICON_MAP}</span><span class="icon-btn">${ICON_LOG}</span>`;
     };
     markStyle();
+    const markTheme = () => {
+      const cur = getTheme();
+      el.querySelectorAll('[data-theme-pick]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themePick === cur)));
+      el.querySelector('#hint-design').textContent = designHint();
+    };
+    markTheme();
+    el.querySelectorAll('[data-theme-pick]').forEach((b) => { b.onclick = () => { setTheme(b.dataset.themePick); applyTheme(); markTheme(); }; });
     el.querySelectorAll('[data-bstyle]').forEach((b) => { b.onclick = () => { setButtonStyle(b.dataset.bstyle); markStyle(); }; });
     el.querySelector('#upd').onclick = () => window.trippieCheckForUpdate?.(true);
   },

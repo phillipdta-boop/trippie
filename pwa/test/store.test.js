@@ -56,3 +56,50 @@ describe('rememberTrip (a trip found by voice joins the Trips list)', async () =
     expect(listTrips()).toHaveLength(1);
   });
 });
+
+describe('folders', async () => {
+  const { listFolders, saveFolder, deleteFolder, toggleFolder, setTripsInFolder, FOLDER_KEY, firstEmoji } = await import('../js/store.js');
+  it('saves a folder with name, colour and icon under trippie.folders.v1', () => {
+    const f = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '💼' });
+    expect(FOLDER_KEY).toBe('trippie.folders.v1');
+    expect(f.id).toBeTruthy();
+    expect(f.collapsed).toBe(false);
+    expect(listFolders()).toEqual([f]);
+    saveFolder({ ...f, name: 'Office' });
+    expect(listFolders().map((x) => x.name)).toEqual(['Office']);
+  });
+  it('a blank name becomes "Folder"; colour must be a hex colour', () => {
+    const f = saveFolder({ name: '  ', color: 'red; background:url(x)', icon: '' });
+    expect(f.name).toBe('Folder');
+    expect(f.color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+  it('toggleFolder flips collapsed and remembers it', () => {
+    const f = saveFolder({ name: 'Gym', color: '#3DDC97', icon: '🏋️' });
+    expect(toggleFolder(f.id)).toBe(true);
+    expect(listFolders()[0].collapsed).toBe(true);
+    expect(toggleFolder(f.id)).toBe(false);
+  });
+  it('setTripsInFolder puts exactly the chosen trips in it; others leave it', () => {
+    const f = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '💼' });
+    const a = saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y') });
+    const b = saveTrip({ name: 'B', from: stop('1', 'X'), to: stop('2', 'Y'), folder: f.id });
+    const c = saveTrip({ name: 'C', from: stop('1', 'X'), to: stop('2', 'Y') });
+    setTripsInFolder(f.id, [a.id, c.id]);
+    expect(listTrips().map((t) => t.folder || null)).toEqual([f.id, null, f.id]);
+    expect(b.folder).toBe(f.id);
+  });
+  it('deleting a folder keeps its trips (they go back to the main list)', () => {
+    const f = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '💼' });
+    saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y'), folder: f.id });
+    deleteFolder(f.id);
+    expect(listFolders()).toEqual([]);
+    expect(listTrips()).toHaveLength(1);
+    expect(listTrips()[0].folder).toBeUndefined();
+  });
+  it('firstEmoji keeps one emoji or symbol, including joined ones', () => {
+    expect(firstEmoji('🏠 home')).toBe('🏠');
+    expect(firstEmoji('👩‍💻👍')).toBe('👩‍💻');
+    expect(firstEmoji('  ')).toBe('');
+    expect(firstEmoji('W')).toBe('W');
+  });
+});

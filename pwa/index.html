@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Trippie">
 <meta name="robots" content="noindex">
+<script>/* theme before first paint, so there's no flash of the wrong one */try{var t=localStorage.getItem('trippie.theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='light'?'#F3F6FA':'#0E1A2B';}catch(e){}</script>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -32,7 +33,7 @@
   </nav>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
-<script>window.TRIPPIE_BUILD = '1796257760086';</script>
+<script>window.TRIPPIE_BUILD = '1796265568988';</script>
 <script src="vendor/leaflet/leaflet.js" defer></script>
 <script type="module" src="js/app.js"></script>
 </body>
