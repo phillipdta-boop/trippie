@@ -2,7 +2,7 @@
 import { go } from './core.js';
 import { esc, h, openOverlay, toast } from './ui.js';
 import { listTrips, rememberTrip } from './store.js';
-import { parseQueryFor, startListening, isVoiceSupported } from './voice.js';
+import { parseQueryFor, startListening, isVoiceSupported, resetMic } from './voice.js';
 import { KINDS, kindById } from './modes.js';
 import { linePill } from './format.js';
 
@@ -46,6 +46,7 @@ export function openVoice() {
     <h2>${supported ? 'Listening…' : 'Voice isn’t available'}</h2>
     ${supported ? wave : ''}
     <div class="transcript" id="said" aria-live="polite">${supported ? '' : '<span class="sub">This browser can’t listen. Search for a stop instead.</span>'}</div>
+    ${supported ? '<button type="button" class="btn small mic-reset" id="micReset"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Reset microphone</span></button>' : ''}
     <p class="hint">Try “next train home”, “Central to Parramatta”, “trains from Strathfield” or “add trip Strathfield to Wynyard”.</p>`,
   { onClose: () => stop() });
   let kind = voiceKind();
@@ -87,5 +88,7 @@ export function openVoice() {
       onEnd: () => { if (heard.trim()) use(heard); else if (!said.querySelector('#again')) fallback('Didn’t catch that.'); },
     });
   }
+  // if the phone is still holding on to the last search, this lets go of the mic and listens afresh
+  panel.querySelector('#micReset').onclick = () => { stop(); resetMic(); listen(); };
   listen();
 }

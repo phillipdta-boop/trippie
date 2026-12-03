@@ -134,6 +134,18 @@ describe('startListening', () => {
     expect(made).toHaveLength(1);
     expect(got).toEqual(['end']);
   });
+  it('resetMic: aborts whatever holds the mic and the next session starts at once (no waiting)', async () => {
+    const { resetMic } = await import('../js/voice.js');
+    const got = [];
+    startListening({ onResult: (t) => got.push(t) });   // a stuck session that never ends
+    resetMic();
+    expect(made[0].log).toEqual(['start', 'abort']);
+    startListening({ onResult: (t) => got.push(t) });
+    expect(made).toHaveLength(2);
+    expect(made[1].log).toEqual(['start']);
+    made[0].onresult?.({ results: [Object.assign([{ transcript: 'old' }], { isFinal: true })] });
+    expect(got).toEqual([]);                           // the old session is silenced
+  });
   it('no callbacks after stop, and our own "aborted" error is never reported', () => {
     const got = [];
     const stop = startListening({ onError: (c) => got.push(c), onResult: (t) => got.push(t), onEnd: () => got.push('end') });

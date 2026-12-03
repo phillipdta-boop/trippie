@@ -5,7 +5,9 @@ import { esc, toast } from '../ui.js';
 import { clock, countdown, formatDelay, linePill } from '../format.js';
 import { snapToLine } from '../geo.js';
 import { createMap, vehicleIcon, meIcon } from '../map.js';
-import { pill } from '../components.js';
+import { pill, backLink, actionButtons } from '../components.js';
+import { ICON_LOCATE, ICON_ROUTE } from '../icons.js';
+import { getButtonStyle } from '../prefs.js';
 import { arrivalEstimate, sameStop } from '../eta.js';
 import { modeNoun } from '../modes.js';
 import { activeLeg, rideAfter } from '../tracking.js';
@@ -28,21 +30,22 @@ registerScreen('track', {
     const L = window.L;
     const rides = journey.legs.map((l, i) => (l.mode !== 'walk' ? i : -1)).filter((i) => i >= 0);
     const finalStop = journey.arrive;
+    const style = getButtonStyle();
+    const acts = actionButtons([
+      { id: 'route', label: 'Show whole route', icon: ICON_ROUTE, hidden: true },
+      { id: 'follow', label: 'Follow me', icon: ICON_LOCATE },
+    ], style);
     el.innerHTML = `
       <div class="map" id="tmap" data-style-pos="topright"></div>
-      <div class="map-top" style="top:calc(var(--safe-top) + 10px);justify-content:flex-start;gap:8px">
-        <button class="chip-btn" id="back">‹ Journey</button>
-        <button class="chip-btn" id="route" hidden>Show route</button>
-        <button class="chip-btn" id="follow" aria-pressed="false">◎ Follow me</button>
-      </div>
+      <div class="map-top screen-top" style="top:calc(var(--safe-top) + 10px)">${backLink('Journey', '#/journey/' + encodeURIComponent(id))}${acts.top}</div>
       <div class="sheet">
         <div class="sub" style="font-size:14px">Arrives ${esc(finalStop.name)}</div>
         <div class="eta" id="eta">–</div>
         <div id="status" style="font-size:15px;margin-top:6px"></div>
         <div id="next" class="track-next" hidden></div>
         <div class="sub" id="upd" style="margin-top:8px"></div>
+        ${acts.bottom}
       </div>`;
-    el.querySelector('#back').onclick = () => go('#/journey/' + encodeURIComponent(id));
 
     /* ---- the map: every leg; the ride you're on stands out ---- */
     const map = createMap(el.querySelector('#tmap'), { center: legPath(journey.legs[rides[0]])[0] || undefined, zoom: 13 });
@@ -81,9 +84,12 @@ registerScreen('track', {
       follow = on;
       followBtn.setAttribute('aria-pressed', String(on));
       followBtn.classList.toggle('on', on);
-      followBtn.textContent = on ? '◉ Following' : '◎ Follow me';
+      const words = on ? 'Following you' : 'Follow me';
+      if (style === 'large') followBtn.querySelector('span').textContent = words;
+      else { followBtn.setAttribute('aria-label', words); followBtn.title = words; }
       routeBtn.hidden = !on && !moved;
     };
+    setFollow(false);
     const recenter = () => { if (follow && mePos) map.panTo(mePos, { animate: true }); };
     map.on('dragstart', () => { moved = true; setFollow(false); });
     followBtn.onclick = () => {

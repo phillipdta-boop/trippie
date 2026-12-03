@@ -307,3 +307,33 @@ body.typing .tabs { visibility: hidden; }
 .icon-btn:focus-visible { outline: 2px solid var(--me); outline-offset: 2px; }
 .icon-btn.accent { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
 .icon-btn.accent:active { filter: brightness(.92); }
+/* large action buttons (Settings → Buttons) */
+.action-stack { display: grid; gap: 10px; margin-top: 18px; }
+.action-stack .btn, .bstyle-preview .btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bstyle-preview { display: flex; gap: 8px; align-items: center; margin: 12px 0 4px; flex-wrap: wrap; }
+.bstyle-preview .btn { flex: 1 1 140px; pointer-events: none; }
+.bstyle-preview .icon-btn { pointer-events: none; }
+/* Track screen: back and actions over the map; Follow me lit while following */
+.map-top.screen-top { margin: 0; }
+.map-top .back, .map-top .icon-btn { box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.icon-btn.on { background: var(--me); border-color: var(--me); color: #fff; }
+.btn.on { border-color: var(--me); color: var(--me); }
+.sheet .action-stack { margin-top: 12px; grid-template-columns: 1fr 1fr; }
+.sheet .action-stack .btn[hidden] { display: none; }
+.sheet .action-stack:has(.btn[hidden]) { grid-template-columns: 1fr; }
+.mic-reset { display: inline-flex; align-items: center; gap: 6px; margin: 10px auto 0; }
+/* Settings: folding sections */
+.sgroup { margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.sgroup summary { display: flex; align-items: center; gap: 10px; padding: 14px 14px 14px 16px; cursor: pointer; list-style: none; font-weight: 650; font-size: 16px; }
+.sgroup summary::-webkit-details-marker { display: none; }
+.sgroup summary:focus-visible { outline: 2px solid var(--me); outline-offset: -2px; border-radius: 14px; }
+.sgroup-title { flex: 1; }
+.sgroup-hint { font-weight: 500; font-size: 14px; color: var(--muted); }
+.sgroup-chev { color: var(--muted); transition: transform .18s ease; }
+.sgroup[open] .sgroup-chev { transform: rotate(90deg); }
+.sgroup-body { padding: 0 16px 14px; border-top: 1px solid var(--line); }
+.sgroup-body > :first-child { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .sgroup-chev { transition: none; } }
+/* Track: the top-right corner holds Follow me, so the map credit goes under the Map style button */
+.map[data-style-pos="topright"] .leaflet-top.leaflet-right { display: flex; flex-direction: column; align-items: flex-end; }
+.map[data-style-pos="topright"] .leaflet-top.leaflet-right .leaflet-control-attribution { order: 2; margin-top: 6px; }

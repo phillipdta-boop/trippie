@@ -226,3 +226,15 @@ export function legCard(leg, i, { expanded = false, moved = false } = {}) {
     ${expanded ? `<div class="stops"><ul>${all.map((s, k) => stopRow(s, k === 0 || k === all.length - 1)).join('')}</ul></div>` : ''}
   </section>`;
 }
+
+/**
+ * A screen's main actions in the chosen button style: compact square icons for the top right
+ * ({ top }), or full-width buttons with icon and words for below the content ({ bottom }).
+ * actions: [{ id, label, icon, accent?, hidden? }]
+ */
+export function actionButtons(actions, style) {
+  if (style === 'large') {
+    return { top: '', bottom: `<div class="action-stack">${actions.map((a) => `<button type="button" class="btn block${a.accent ? ' primary' : ''}" id="${esc(a.id)}"${a.hidden ? ' hidden' : ''}>${a.icon}<span>${esc(a.label)}</span></button>`).join('')}</div>` };
+  }
+  return { top: `<span class="top-actions">${actions.map((a) => `<button type="button" class="icon-btn${a.accent ? ' accent' : ''}" id="${esc(a.id)}" aria-label="${esc(a.label)}" title="${esc(a.label)}"${a.hidden ? ' hidden' : ''}>${a.icon}</button>`).join('')}</span>`, bottom: '' };
+}

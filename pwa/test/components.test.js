@@ -230,3 +230,30 @@ describe('departureRow for a service that has already left', async () => {
     expect(departureRow(j, Date.parse(at('09:28'))).classList.contains('past')).toBe(false);
   });
 });
+
+describe('actionButtons: compact icons at the top, or large labelled buttons below', async () => {
+  const { actionButtons } = await import('../js/components.js');
+  const acts = [{ id: 'track', label: 'Track this journey', icon: '<svg></svg>', accent: true }, { id: 'log', label: 'Log this trip · $3.76', icon: '<svg></svg>' }];
+  it('compact: small square icon buttons for the top, labelled for screen readers; nothing below', () => {
+    const { top, bottom } = actionButtons(acts, 'compact');
+    const d = render(top);
+    const b = [...d.querySelectorAll('button.icon-btn')];
+    expect(b.map((x) => x.id)).toEqual(['track', 'log']);
+    expect(b[0].getAttribute('aria-label')).toBe('Track this journey');
+    expect(b[0].classList.contains('accent')).toBe(true);
+    expect(b[1].querySelector('svg')).not.toBeNull();
+    expect(bottom).toBe('');
+  });
+  it('large: full-width buttons with icon and words below; nothing at the top', () => {
+    const { top, bottom } = actionButtons(acts, 'large');
+    expect(top).toBe('');
+    const b = [...render(bottom).querySelectorAll('button.btn.block')];
+    expect(b.map((x) => [x.id, x.textContent.trim()])).toEqual([['track', 'Track this journey'], ['log', 'Log this trip · $3.76']]);
+    expect(b[0].classList.contains('primary')).toBe(true);
+    expect(b[0].querySelector('svg')).not.toBeNull();
+  });
+  it('an action can start hidden', () => {
+    expect(render(actionButtons([{ ...acts[0], hidden: true }], 'compact').top).querySelector('#track').hidden).toBe(true);
+    expect(render(actionButtons([{ ...acts[0], hidden: true }], 'large').bottom).querySelector('#track').hidden).toBe(true);
+  });
+});

@@ -142,3 +142,11 @@ export function startListening({ onResult, onError, onEnd }) {
   if (busy) busy.then(begin); else begin();
   return stop;
 }
+
+/** Reset button on the voice sheet: let go of the mic now, whatever state the last session is in. */
+export function resetMic() {
+  const old = current;
+  current = null;
+  busy = null;
+  if (old) old.cancel();
+}
