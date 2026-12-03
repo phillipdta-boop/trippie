@@ -7,6 +7,7 @@ import { listTrips, saveTrip, deleteTrip, moveTrip, listFolders } from '../store
 import { openNetworkPicker } from '../network.js';
 import { KINDS, kindById, kindOfTrip, modeLabel } from '../modes.js';
 import { linePill } from '../format.js';
+import { ICON_SWAP } from '../icons.js';
 
 export const PREFILL_KEY = 'trippie.prefill';
 
@@ -72,6 +73,7 @@ registerScreen('edit', {
         <div class="seg" role="radiogroup" aria-label="Trip type">${KINDS.map((k) => `<button type="button" role="radio" data-seg="${k.id}" style="--kc:${kindColor(k.id)}">${kindIcon(k.id, 16)}<span>${esc(k.label)}</span></button>`).join('')}</div>
         <p class="sub" id="hint"></p>
         ${stopField('From', 'from')}
+        <div class="swap-row"><button type="button" class="icon-btn" id="swapStops" aria-label="Swap From and To" title="Swap From and To">${ICON_SWAP}</button></div>
         ${stopField('To', 'to')}
         <label class="field"><span>Name</span><input class="text" id="name" placeholder="e.g. Home to work" maxlength="40"></label>
         ${listFolders().length ? `<label class="field"><span>Folder</span><select class="text" id="folder"><option value="">No folder</option>${listFolders().map((f) => `<option value="${esc(f.id)}">${esc((f.icon ? f.icon + ' ' : '') + f.name)}</option>`).join('')}</select></label>` : ''}
@@ -88,6 +90,17 @@ registerScreen('edit', {
       nameEl.oninput = () => { nameTouched = true; };
       const short = (s) => s.name.replace(/ (Station|Light Rail)$/, '').replace(/, [^,]+$/, '');
       const autoName = () => { if (!nameTouched && picked.from && picked.to) nameEl.value = `${short(picked.from)} → ${short(picked.to)}`; };
+      // Swap From and To. A name made from the stops (e.g. "Strathfield → Wynyard") follows; one you typed stays.
+      el.querySelector('#swapStops').onclick = () => {
+        const wasAuto = picked.from && picked.to && nameEl.value.trim() === `${short(picked.from)} → ${short(picked.to)}`;
+        const inputs = ['from', 'to'].map((k) => el.querySelector(`[data-stop="${k}"]`));
+        const typed = inputs.map((i) => i.value);
+        [picked.from, picked.to] = [picked.to, picked.from];
+        inputs[0].value = typed[1]; inputs[1].value = typed[0];
+        ['from', 'to'].forEach((k) => el.querySelector(`[data-results="${k}"]`).replaceChildren());
+        if (wasAuto) nameTouched = false;
+        autoName();
+      };
       const fits = (stop) => !!stop && (stop.modes || []).some((m) => kindById(kind).modes.includes(m));
 
       const setStop = (key, stop) => {

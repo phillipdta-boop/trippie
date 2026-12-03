@@ -421,3 +421,8 @@ body.drag-active { user-select: none; -webkit-user-select: none; cursor: grabbin
 .reordering .folder-body { min-height: 40px; }
 .folders-only .folder-body { display: none; }
 .folder-body:has(.trow) .folder-empty { display: none; }
+/* switch direction: beside the Journeys title, and between From and To when editing a trip */
+.trip-head .swap-btn { flex: none; align-self: center; }
+.save-rev { display: inline-block; margin: 2px 0 10px; font-weight: 600; }
+.swap-row { display: flex; justify-content: flex-end; margin: -10px 0 -6px; position: relative; z-index: 1; }
+.swap-row .icon-btn { border-radius: 50%; }

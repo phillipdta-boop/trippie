@@ -8,3 +8,4 @@ export const ICON_LOG = svg('<path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2
 export const ICON_LOCATE = svg('<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/>');
 /** route between two points: show the whole journey */
 export const ICON_ROUTE = svg('<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/>');
+export const ICON_SWAP = svg('<path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/>');

@@ -1,6 +1,6 @@
 // Trippie service worker: keeps the app itself available offline. Live data is never cached here
 // (the relay is on another origin; requests to it pass straight through).
-const VERSION = '1796269333592';
+const VERSION = '1796286425991';
 const CACHE = 'trippie-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/core.js', './js/api.js', './js/ui.js', './js/store.js', './js/format.js',

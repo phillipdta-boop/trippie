@@ -1,13 +1,13 @@
 // Journeys between two stops, one journey's detail, and a stop's departures board.
 import { api, registerScreen, startPolling, journeyCache, go } from '../core.js';
 import { esc, h, toast } from '../ui.js';
-import { listTrips } from '../store.js';
+import { listTrips, rememberTrip } from '../store.js';
 import { clock, countdown, formatDelay, money, departAt, linePill } from '../format.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
-import { modeNoun, tripModes, kindById } from '../modes.js';
+import { modeNoun, tripModes, kindById, kindOfTrip } from '../modes.js';
 import { pill, departureRow, banner, wireBanners, openLogTrip, fareFor, legCard, backLink, actionButtons } from '../components.js';
 import { mergeJourneys, nextPageAt, earlierPageAt } from '../journeys.js';
-import { ICON_MAP, ICON_LOG } from '../icons.js';
+import { ICON_MAP, ICON_LOG, ICON_SWAP } from '../icons.js';
 import { getButtonStyle } from '../prefs.js';
 import { cachedJourneys, storeJourneys, tripKey } from '../tripcache.js';
 import { servicesFor, mergeServices, withChoices, stepPick, tightenAll } from '../connections.js';
@@ -30,8 +30,21 @@ registerScreen('trip', {
   tab: 'home',
   render(el, { from, to, kind }) {
     const saved = savedTripFor(from, to);
-    const modes = tripModes(saved) || (kindById(kind) ? kindById(kind).modes.join(',') : undefined);
-    el.append(h(`<div>${back('Trips')}<div class="trip-head"><h1 class="title" id="ttl">${esc(saved?.name || 'Journeys')}</h1><span id="sub"></span></div><div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
+    const rev = saved ? null : savedTripFor(to, from);   // the way there is saved, this way back isn't
+    const kindId = saved ? kindOfTrip(saved) : kindById(kind)?.id || (rev ? kindOfTrip(rev) : null);
+    const modes = tripModes(saved) || (kindById(kindId) ? kindById(kindId).modes.join(',') : undefined);
+    const revName = rev ? `${shortStation(rev.to.name)} → ${shortStation(rev.from.name)}` : null;
+    el.append(h(`<div>${back('Trips')}<div class="trip-head"><h1 class="title" id="ttl">${esc(saved?.name || revName || 'Journeys')}</h1><span id="sub"></span>
+      <button type="button" class="icon-btn swap-btn" id="swap" aria-label="Switch direction" title="Switch direction">${ICON_SWAP}</button></div>
+      ${rev ? '<button type="button" class="linkish save-rev" id="saveRev">+ Save trip to your list</button>' : ''}<div id="bn"></div><div class="jlist" id="list"><p class="muted">Loading live times…</p></div></div>`));
+    // the same trip the other way: same kind of trip, so the same stops and services
+    el.querySelector('#swap').onclick = () => go(`#/trip/${encodeURIComponent(to)}/${encodeURIComponent(from)}${kindId ? '/' + kindId : ''}`);
+    const saveRev = el.querySelector('#saveRev');
+    if (saveRev) saveRev.onclick = () => {
+      const t = rememberTrip({ from: rev.to, to: rev.from, kind: kindOfTrip(rev), folder: rev.folder });
+      toast(`Saved ${t.name} to your trips`);
+      saveRev.remove();
+    };
     let alerts = [];
     let list = [];
     let loadingMore = false;
@@ -75,7 +88,7 @@ registerScreen('trip', {
     const remember = (js) => js.forEach((j) => journeyCache.set(j.id, { journey: j, trip: saved, from, to }));
     // one line: the trip's name (or its two stops), and a grey Offline when live times couldn't be fetched
     const subLine = (js, note) => {
-      if (!saved) el.querySelector('#ttl').textContent = `${shortStation(js[0].depart.name)} → ${shortStation(js[0].arrive.name)}`;
+      if (!saved && !rev) el.querySelector('#ttl').textContent = `${shortStation(js[0].depart.name)} → ${shortStation(js[0].arrive.name)}`;
       return note ? `<span class="${note.cls}">${note.text}</span>` : '';
     };
 
