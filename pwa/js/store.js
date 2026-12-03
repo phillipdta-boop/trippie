@@ -22,13 +22,20 @@ export function saveTrip(trip) {
 
 export function deleteTrip(id) { write(listTrips().filter((t) => t.id !== id)); }
 
+/** Move a trip up (-1) or down (+1) among the trips in the same folder (or among those in none). */
 export function moveTrip(id, delta) {
   const trips = listTrips();
-  const i = trips.findIndex((t) => t.id === id);
-  if (i < 0) return;
-  const j = Math.max(0, Math.min(trips.length - 1, i + delta));
-  const [t] = trips.splice(i, 1);
-  trips.splice(j, 0, t);
+  const me = trips.find((t) => t.id === id);
+  if (!me) return;
+  const folders = new Set(listFolders().map((f) => f.id));
+  const groupOf = (t) => (folders.has(t.folder) ? t.folder : '');
+  const slots = trips.map((t, k) => k).filter((k) => groupOf(trips[k]) === groupOf(me));   // where this group's trips sit
+  const group = slots.map((k) => trips[k]);
+  const i = group.indexOf(me);
+  const j = Math.max(0, Math.min(group.length - 1, i + delta));
+  group.splice(i, 1);
+  group.splice(j, 0, me);
+  slots.forEach((k, n) => { trips[k] = group[n]; });
   write(trips);
 }
 
@@ -99,4 +106,15 @@ export function setTripsInFolder(id, tripIds) {
     if (t.folder === id) { const { folder, ...rest } = t; return rest; }
     return t;
   }));
+}
+
+/** Move a folder up (-1) or down (+1). */
+export function moveFolder(id, delta) {
+  const all = listFolders();
+  const i = all.findIndex((f) => f.id === id);
+  if (i < 0) return;
+  const j = Math.max(0, Math.min(all.length - 1, i + delta));
+  const [f] = all.splice(i, 1);
+  all.splice(j, 0, f);
+  writeFolders(all);
 }

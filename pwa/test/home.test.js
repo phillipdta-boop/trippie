@@ -74,4 +74,41 @@ describe('Trips screen: folders and searching your saved trips', () => {
     render();
     expect(el.querySelector('#newFolder').textContent).toContain('New folder');
   });
+  it('the sort button offers your order, leaving soonest and name; the choice sticks and applies inside folders', () => {
+    setup();
+    render();
+    const btn = el.querySelector('#sortBtn');
+    expect(btn.getAttribute('aria-label')).toBe('Sort trips: Your order');
+    btn.click();
+    const sheet = document.querySelector('.overlay .panel');
+    expect([...sheet.querySelectorAll('[data-sort]')].map((b) => b.textContent.trim())).toEqual(['Your order', 'Leaving soonest', 'Name A–Z']);
+    sheet.querySelector('[data-sort="name"]').click();
+    expect(document.querySelector('.overlay')).toBeNull();
+    expect(localStorage.getItem('trippie.sort')).toBe('name');
+    el.querySelector('[data-folder-toggle]').click();          // open Work
+    expect(visibleNames()).toEqual(['Mum', 'Home → Wynyard', 'Wynyard → Home', 'To the gym']);
+    const work = [...el.querySelectorAll('[data-folder]')][0];
+    const names = () => [...work.querySelectorAll('.trow-name span')].map((n) => n.textContent);
+    expect(names()).toEqual(['Home → Wynyard', 'Wynyard → Home']);
+    store.saveTrip({ ...store.listTrips()[0], name: 'Zoo' });   // rename the first Work trip
+    core.screens.get('home').destroy(); el.remove(); render();
+    expect([...[...el.querySelectorAll('[data-folder]')][0].querySelectorAll('.trow-name span')].map((n) => n.textContent)).toEqual(['Wynyard → Home', 'Zoo']);
+    expect(el.querySelector('#sortBtn').getAttribute('aria-label')).toBe('Sort trips: Name A–Z');
+  });
+  it('Reorder moves trips within their folder and folders among themselves, and switches to your order', () => {
+    const { work, gym } = setup();
+    localStorage.setItem('trippie.sort', 'name');
+    render();
+    el.querySelector('#sortBtn').click();
+    document.querySelector('.overlay #reorder').click();
+    const sheet = document.querySelector('.overlay .panel');
+    const second = store.listTrips()[1];
+    sheet.querySelector(`[data-rtrip="${second.id}"][data-dir="-1"]`).click();
+    sheet.querySelector(`[data-rfolder="${gym.id}"][data-dir="-1"]`).click();
+    expect(store.listTrips().filter((t) => t.folder === work.id).map((t) => t.name)).toEqual(['Wynyard → Home', 'Home → Wynyard']);
+    expect(store.listFolders().map((f) => f.name)).toEqual(['Gym', 'Work']);
+    expect(localStorage.getItem('trippie.sort')).toBe('order');
+    sheet.querySelector('#rdone').click();
+    expect([...el.querySelectorAll('.folder-name')].map((n) => n.textContent)).toEqual(['Gym', 'Work']);
+  });
 });

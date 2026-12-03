@@ -103,3 +103,24 @@ describe('folders', async () => {
     expect(firstEmoji('W')).toBe('W');
   });
 });
+
+describe('reordering within a group', async () => {
+  const { saveFolder, moveFolder, listFolders } = await import('../js/store.js');
+  it('moveTrip steps past the next trip in the same folder, skipping trips elsewhere', () => {
+    const f = saveFolder({ name: 'Work', color: '#4C8DFF', icon: '' });
+    saveTrip({ name: 'A', from: stop('1', 'X'), to: stop('2', 'Y'), folder: f.id });
+    saveTrip({ name: 'loose', from: stop('1', 'X'), to: stop('2', 'Y') });
+    const b = saveTrip({ name: 'B', from: stop('1', 'X'), to: stop('2', 'Y'), folder: f.id });
+    moveTrip(b.id, -1);
+    expect(listTrips().filter((t) => t.folder === f.id).map((t) => t.name)).toEqual(['B', 'A']);
+    expect(listTrips().find((t) => t.name === 'loose')).toBeTruthy();
+  });
+  it('moveFolder reorders folders and clamps', () => {
+    const a = saveFolder({ name: 'A', color: '#4C8DFF', icon: '' });
+    saveFolder({ name: 'B', color: '#4C8DFF', icon: '' });
+    moveFolder(a.id, 1);
+    expect(listFolders().map((f) => f.name)).toEqual(['B', 'A']);
+    moveFolder(a.id, 3);
+    expect(listFolders().map((f) => f.name)).toEqual(['B', 'A']);
+  });
+});

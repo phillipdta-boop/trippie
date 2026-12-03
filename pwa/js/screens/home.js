@@ -1,9 +1,11 @@
 // Home: one slim row per saved trip (next departure + countdown), loose trips first, then folders you
 // can collapse. The search box only searches your saved trips (name, stations, folder).
 import { api, registerScreen, startPolling, journeyCache } from '../core.js';
-import { esc, h } from '../ui.js';
+import { esc, h, openOverlay } from '../ui.js';
+import { departAt, nextJourney } from '../format.js';
+import { TRIP_SORTS, getTripSort, setTripSort, sortTrips } from '../tripsort.js';
 import { tripModes } from '../modes.js';
-import { listTrips, listFolders, toggleFolder } from '../store.js';
+import { listTrips, listFolders, toggleFolder, moveTrip, moveFolder } from '../store.js';
 import { alertsForTrip, tripContext } from '../alerts.js';
 import { tripRow } from '../components.js';
 import { folderHead, openFolderEditor } from '../folders.js';
@@ -18,7 +20,8 @@ registerScreen('home', {
   render(el) {
     el.append(h(`<div>
       <div class="search-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="muted"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Search your trips" aria-label="Search your trips" autocomplete="off"></div>
+        <input id="q" type="search" placeholder="Search your trips" aria-label="Search your trips" autocomplete="off">
+        <button type="button" class="sort-btn" id="sortBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/></svg></button></div>
       <div id="cards"></div>
       <p class="sub nomatch" id="nomatch" hidden></p>
       <div class="home-btns"><a class="btn" href="#/edit">+ Add a trip</a><button type="button" class="btn" id="newFolder">+ New folder</button></div>
@@ -32,6 +35,10 @@ registerScreen('home', {
     let folders = [];
     let alerts = [];
     let alive = () => true;
+    let sort = getTripSort();
+    const sortBtn = el.querySelector('#sortBtn');
+    const markSort = () => sortBtn.setAttribute('aria-label', `Sort trips: ${TRIP_SORTS.find((x) => x.id === sort).label}`);
+    markSort();
     const keyOf = (t) => tripKey(t.from.id, t.to.id, tripModes(t));
 
     const draw = (id) => {
@@ -43,6 +50,16 @@ registerScreen('home', {
       row.outerHTML = tripRow({ trip: s.trip, journeys: s.journeys, alerts: alertsForTrip(alerts, tripContext(s.trip, js)), stale: s.stale, error: s.error });
       if (hidden) cards.querySelector(`.trow[data-trip="${CSS.escape(id)}"]`).hidden = true;
       for (const j of js) journeyCache.set(j.id, { journey: j, trip: s.trip });
+    };
+    const nextAt = (t) => { const j = nextJourney(state.get(t.id)?.journeys || []); return j ? Date.parse(departAt(j)) : null; };
+    // put the rows of each group (loose trips, each folder) in the chosen order
+    const applyOrder = () => {
+      const groups = [cards.querySelector('.home-list > .trows'), ...cards.querySelectorAll('.folder-body')].filter(Boolean);
+      for (const box of groups) {
+        const ids = [...box.querySelectorAll(':scope > .trow')].map((r) => r.dataset.trip);
+        const mine = trips.filter((t) => ids.includes(t.id));
+        for (const t of sortTrips(mine, sort, nextAt)) box.append(box.querySelector(`:scope > .trow[data-trip="${CSS.escape(t.id)}"]`));
+      }
     };
     // a trip is on screen unless its folder is collapsed (a search opens folders with matches)
     const shown = (t) => {
@@ -61,6 +78,7 @@ registerScreen('home', {
       Object.assign(s, { journeys: live || [], stale: r.stale, error: r.error });
       if (live && !r.stale) storeJourneys(keyOf(t), live);
       draw(t.id);
+      if (sort === 'soonest') applyOrder();
     };
     const loadShown = () => trips.filter(shown).filter((t) => !state.get(t.id).fresh).forEach((t) => { state.get(t.id).fresh = true; load(t); });
 
@@ -86,6 +104,7 @@ registerScreen('home', {
         sec.querySelector('.folder-body').hidden = !open;
         sec.querySelector('[data-folder-toggle]').setAttribute('aria-expanded', String(open));
       }
+      applyOrder();
       nomatch.hidden = !words.length || any;
       nomatch.textContent = words.length && !any ? `None of your trips match “${q.value.trim()}”.` : '';
       loadShown();
@@ -135,6 +154,36 @@ registerScreen('home', {
     const refresh = () => { layout(); };
 
     q.addEventListener('input', filter);
+
+    // sort: your order / leaving soonest / name, and a sheet to set your own order
+    sortBtn.onclick = () => {
+      const { panel, close } = openOverlay(`<h2>Sort trips</h2>
+        <div class="sort-list" role="radiogroup" aria-label="Sort trips">${TRIP_SORTS.map((o) => `<button type="button" role="radio" data-sort="${o.id}" aria-checked="${o.id === sort}"><span>${esc(o.label)}</span><svg class="sort-tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button>`).join('')}</div>
+        <p class="sub">Sorting applies inside each folder too.</p>
+        <button type="button" class="btn block" id="reorder">Reorder trips and folders</button>`);
+      panel.querySelectorAll('[data-sort]').forEach((b) => { b.onclick = () => { sort = b.dataset.sort; setTripSort(sort); markSort(); close(); applyOrder(); }; });
+      panel.querySelector('#reorder').onclick = () => { close(); openReorder(); };
+    };
+    function openReorder() {
+      sort = 'order'; setTripSort(sort); markSort();
+      const arrows = (attr, id, name) => `<span class="leg-step"><button type="button" ${attr}="${esc(id)}" data-dir="-1" aria-label="Move ${esc(name)} up">▲</button><button type="button" ${attr}="${esc(id)}" data-dir="1" aria-label="Move ${esc(name)} down">▼</button></span>`;
+      const tripLine = (t) => `<li class="rrow"><span class="rname">${esc(t.name)}</span>${arrows('data-rtrip', t.id, t.name)}</li>`;
+      const { panel, close } = openOverlay('<h2>Reorder</h2><div id="rbody"></div><button type="button" class="btn primary block" id="rdone">Done</button>', { onClose: layout });
+      const body = panel.querySelector('#rbody');
+      const paint = () => {
+        const all = listTrips();
+        const fs = listFolders();
+        const ids = new Set(fs.map((f) => f.id));
+        const loose = all.filter((t) => !ids.has(t.folder));
+        body.innerHTML = (loose.length ? `<ul class="rlist">${loose.map(tripLine).join('')}</ul>` : '')
+          + fs.map((f) => `<div class="rfolder" style="--fc:${esc(f.color)}"><div class="rrow rhead"><span class="folder-ico">${f.icon ? esc(f.icon) : '📁'}</span><span class="rname">${esc(f.name)}</span>${arrows('data-rfolder', f.id, f.name)}</div>
+            <ul class="rlist">${all.filter((t) => t.folder === f.id).map(tripLine).join('')}</ul></div>`).join('');
+        body.querySelectorAll('[data-rtrip]').forEach((b) => { b.onclick = () => { moveTrip(b.dataset.rtrip, Number(b.dataset.dir)); paint(); }; });
+        body.querySelectorAll('[data-rfolder]').forEach((b) => { b.onclick = () => { moveFolder(b.dataset.rfolder, Number(b.dataset.dir)); paint(); }; });
+      };
+      paint();
+      panel.querySelector('#rdone').onclick = close;
+    }
     el.querySelector('#newFolder').onclick = () => openFolderEditor(null, refresh);
     layout();
 
