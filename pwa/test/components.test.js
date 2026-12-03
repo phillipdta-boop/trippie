@@ -186,6 +186,17 @@ describe('legCard: a ride on the journey screen, styled like the trip list rows'
     expect(c.querySelector('.drow-arr').textContent).toMatch(/10:13/);
     expect(c.querySelector('.lcard-towards').textContent).toContain('towards City Circle via Granville');
   });
+  it('board and get off are each one line, time beside the stop, so the arrival time can never be pushed down', () => {
+    const c = render(legCard(leg, 2, { expanded: false })).querySelector('.lcard');
+    const lines = [...c.querySelectorAll('.lcard-stops > .lcard-stop')];
+    expect(lines).toHaveLength(2);
+    expect(lines[0].querySelector('.drow-time')).not.toBeNull();
+    expect(lines[0].querySelector('.drow-where')).not.toBeNull();
+    expect(lines[1].querySelector('.drow-arr')).not.toBeNull();
+    expect(lines[1].querySelector('.drow-dest')).not.toBeNull();
+    expect(c.querySelector('.drow-end')).toBeNull();      // no separate right-hand column to squeeze
+    expect(c.querySelector('.lcard-stops + .drow-status')).not.toBeNull();
+  });
   it('footer: stops toggle and earlier / later for this ride', () => {
     const d = render(legCard(leg, 2, { expanded: false }));
     expect(d.querySelector('[data-stops-toggle="2"]').textContent).toContain('1 stop');
@@ -255,5 +266,23 @@ describe('actionButtons: compact icons at the top, or large labelled buttons bel
   it('an action can start hidden', () => {
     expect(render(actionButtons([{ ...acts[0], hidden: true }], 'compact').top).querySelector('#track').hidden).toBe(true);
     expect(render(actionButtons([{ ...acts[0], hidden: true }], 'large').bottom).querySelector('#track').hidden).toBe(true);
+  });
+});
+
+describe('departureRow: duration and fare on their own line (many changes never crowd them)', async () => {
+  const { departureRow } = await import('../js/components.js');
+  const at = (hhmm) => new Date(`2026-12-03T${hhmm}:00+11:00`).toISOString();
+  const leg = (line) => ({ mode: 'train', line, from: { planned: at('10:00') }, to: { planned: at('11:10') }, path: [] });
+  const j = { id: 'j', changes: 3, delayMin: 0, cancelled: false, fare: { adult: 5.79 },
+    depart: { id: 'A', name: 'Canterbury Station', planned: at('10:00'), platform: '1' }, arrive: { id: 'B', name: 'Leppington Station', planned: at('11:10') },
+    legs: [leg('T3'), leg('T1'), leg('T2'), leg('T5')] };
+  it('a line of its own under the row: duration then fare; badges and status keep to themselves', () => {
+    const row = departureRow(j, Date.parse(at('09:50')));
+    const meta = row.querySelector('.drow-meta');
+    expect(meta.querySelector('.drow-dur').textContent).toBe('1 h 10 min');
+    expect(meta.querySelector('.drow-fare').textContent).toBe('$5.79');
+    expect(row.querySelector('.drow-line .drow-dur')).toBeNull();
+    expect(row.querySelector('.drow-status .drow-fare')).toBeNull();
+    expect([...row.querySelectorAll('.drow-line .pill')].map((p) => p.textContent)).toEqual(['T3', 'T1', 'T2', 'T5']);
   });
 });

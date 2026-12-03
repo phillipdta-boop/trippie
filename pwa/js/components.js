@@ -140,13 +140,14 @@ export function departureRow(j, now = Date.now()) {
     <div class="drow-mid">
       <div class="drow-where">${esc(shortName(j.depart.name) + plat)}</div>
       <div class="drow-time num">${clock(departAt(j))}</div>
-      <div class="drow-status"><i class="dot ${d.tone}"></i><span class="${d.tone}">${esc(d.text)}</span>${fare != null && !j.cancelled ? `<span class="drow-fare">${money(fare)}</span>` : ''}</div>
+      <div class="drow-status"><i class="dot ${d.tone}"></i><span class="${d.tone}">${esc(d.text)}</span></div>
     </div>
     <div class="drow-end">
       <div class="drow-dest">${esc(shortName(j.arrive.name))}</div>
       <div class="drow-arr num">${clock(j.arrive.estimated || j.arrive.planned)}</div>
-      <div class="drow-line"><span class="drow-dur">${tripLength(j)}</span>${pills}</div>${j.tight ? `<div class="drow-tight">${Math.min(...j.gaps.filter((g) => g.tight).map((g) => g.min))} min change</div>` : ''}
+      <div class="drow-line">${pills}</div>
     </div>
+    <div class="drow-meta"><span class="drow-dur">${tripLength(j)}</span>${fare != null && !j.cancelled ? `<span class="drow-fare">${money(fare)}</span>` : ''}${j.tight ? `<span class="drow-tight">${Math.min(...j.gaps.filter((g) => g.tight).map((g) => g.min))} min change</span>` : ''}</div>
   </a>`);
 }
 
@@ -205,14 +206,12 @@ export function legCard(leg, i, { expanded = false, moved = false } = {}) {
   return `<section class="lcard${moved ? ' moved' : ''}${leg.cancelled ? ' cancelled' : ''}" style="--lc:${color}">
     <div class="lcard-row">
       <div class="lcard-line" style="background:${color}"><b>${esc(leg.line || '')}</b><small>${esc(MODE_WORD[leg.mode] || '')}</small></div>
-      <div class="drow-mid">
-        <div class="drow-where">${esc(at(leg.from))}</div>
-        <div class="drow-time num">${clock(leg.from.estimated || leg.from.planned)}</div>
+      <div class="lcard-body">
+        <div class="lcard-stops">
+          <div class="lcard-stop"><span class="drow-time num">${clock(leg.from.estimated || leg.from.planned)}</span><span class="drow-where">${esc(at(leg.from))}</span></div>
+          <div class="lcard-stop"><span class="drow-arr num${arrLate ? ' late' : ''}">${clock(leg.to.estimated || leg.to.planned)}</span><span class="drow-dest">${esc(at(leg.to))}</span></div>
+        </div>
         <div class="drow-status"><i class="dot ${d.tone}"></i><span class="${d.tone}">${esc(d.text)}</span></div>
-      </div>
-      <div class="drow-end">
-        <div class="drow-dest">${esc(at(leg.to))}</div>
-        <div class="drow-arr num${arrLate ? ' late' : ''}">${clock(leg.to.estimated || leg.to.planned)}</div>
       </div>
     </div>
     <div class="lcard-foot">

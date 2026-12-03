@@ -337,3 +337,19 @@ body.typing .tabs { visibility: hidden; }
 /* Track: the top-right corner holds Follow me, so the map credit goes under the Map style button */
 .map[data-style-pos="topright"] .leaflet-top.leaflet-right { display: flex; flex-direction: column; align-items: flex-end; }
 .map[data-style-pos="topright"] .leaflet-top.leaflet-right .leaflet-control-attribution { order: 2; margin-top: 6px; }
+/* journey row: line badges wrap on the right; duration and fare get their own line underneath */
+.drow-line { flex-wrap: wrap; justify-content: flex-end; row-gap: 3px; }
+.drow-meta { grid-column: 2 / 4; display: flex; align-items: center; gap: 10px; padding: 0 16px 9px 12px; margin-top: -4px; font-size: 12.5px; color: var(--muted); }
+.drow-meta .drow-dur { margin: 0; }
+.drow-meta .drow-fare { margin: 0; padding-left: 10px; border-left: 1px solid var(--line); }
+.drow-meta .drow-tight { margin: 0; padding-left: 10px; border-left: 1px solid var(--line); }
+.jlist .drow .drow-count { grid-row: 1 / 3; }
+/* journey legs: board and get off each on one line (time, then stop), so nothing can push a time down */
+.lcard-row { grid-template-columns: 76px 1fr; }
+.lcard-body { padding: 10px 14px 9px 12px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.lcard-stops { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.lcard-stop { display: grid; grid-template-columns: 4.1em 1fr; align-items: baseline; column-gap: 8px; min-width: 0; }
+.lcard-stop .drow-time, .lcard-stop .drow-arr { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; }
+.lcard-stop .drow-where, .lcard-stop .drow-dest { font-size: 14px; color: var(--text); max-width: none; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcard-stop .drow-dest { color: var(--muted); }
+.lcard-body .drow-status { margin-top: 1px; }
